@@ -1,0 +1,82 @@
+// Reine Planungslogik (ohne Netz), damit sie sich testen lässt.
+import { cellOf, destination, distance, LatLon, relativeToPath } from "./geo.ts";
+
+export interface Position extends LatLon {
+  /** Fahrtrichtung in Grad, negativ/undefiniert = unbekannt */
+  course?: number;
+  /** km/h, negativ/undefiniert = unbekannt */
+  speed_kmh?: number;
+}
+
+export interface Lookahead {
+  start: LatLon;
+  end: LatLon;
+  /** Länge des Vorlaufs in Metern (0 = Richtung unbekannt, dann rundum) */
+  length: number;
+  /** Zellen, die abgesucht sein müssen */
+  cells: string[];
+}
+
+/** Vorlauf 6–20 km je nach Tempo (130 km/h → 20 km, also gut 9 Minuten Vorsprung). */
+export function lookaheadMeters(speedKmh: number | undefined): number {
+  if (speedKmh === undefined || speedKmh < 0) return 12_000;
+  return Math.round(Math.max(6_000, Math.min(20_000, (speedKmh / 130) * 20_000)));
+}
+
+export function planLookahead(p: Position): Lookahead {
+  const start = { lat: p.lat, lon: p.lon };
+  const known = p.course !== undefined && p.course >= 0 && (p.speed_kmh ?? 0) >= 15;
+  const cells = new Set<string>([cellOf(start)]);
+  if (!known) {
+    // Richtung unbekannt (Stand, Stadt): Umgebung rundum, 6 km.
+    for (const b of [0, 60, 120, 180, 240, 300]) cells.add(cellOf(destination(start, b, 5_000)));
+    return { start, end: start, length: 0, cells: [...cells] };
+  }
+  const length = lookaheadMeters(p.speed_kmh);
+  const end = destination(start, p.course!, length);
+  // Straßen sind nicht gerade: neben der Linie auch 3 km links und rechts abtasten.
+  for (let d = 0; d <= length; d += 3_000) {
+    const c = destination(start, p.course!, d);
+    cells.add(cellOf(c));
+    cells.add(cellOf(destination(c, p.course! + 90, 3_000)));
+    cells.add(cellOf(destination(c, p.course! - 90, 3_000)));
+  }
+  cells.add(cellOf(end));
+  return { start, end, length, cells: [...cells] };
+}
+
+export interface CandidateLike extends LatLon { id: string; status: string }
+
+export interface Ranked<T> { c: T; along: number; off: number }
+
+/**
+ * Welche Kandidaten jetzt dran sind: vor dem Fahrzeug (mind. 1,5 km, sonst ist es zu spät),
+ * höchstens `maxOff` neben der vermuteten Strecke, nächstgelegene zuerst.
+ */
+export function rankCandidates<T extends CandidateLike>(
+  list: T[], la: Lookahead, opts: { maxOff?: number; minAhead?: number } = {},
+): Ranked<T>[] {
+  const maxOff = opts.maxOff ?? 4_000;
+  const minAhead = opts.minAhead ?? 1_500;
+  const out: Ranked<T>[] = [];
+  for (const c of list) {
+    if (la.length === 0) {
+      const d = distance(la.start, c);
+      if (d <= 6_000) out.push({ c, along: d, off: 0 });
+      continue;
+    }
+    const r = relativeToPath(c, la.start, la.end);
+    if (r.along < minAhead || r.along > la.length + 2_000 || r.off > maxOff) continue;
+    out.push({ c, along: r.along, off: r.off });
+  }
+  return out.sort((a, b) => a.along - b.along);
+}
+
+/**
+ * Auslöseradius: so groß, wie die Geschichte es verträgt (Modell-Vorschlag), mindestens aber so groß,
+ * dass die Strecke, auf der der Ort gefunden wurde, den Kreis sicher schneidet. 1,5–6 km.
+ */
+export function triggerRadius(suggestedKm: number, offPathM: number): number {
+  const s = Number.isFinite(suggestedKm) ? suggestedKm * 1000 : 2_500;
+  return Math.round(Math.max(1_500, Math.min(6_000, Math.max(s, offPathM + 1_200))));
+}
