@@ -1,0 +1,207 @@
+{
+  "route": "A95 München → Garmisch, A952 Starnberg, Penzberg",
+  "written_by": "Claude-Sitzung (übergangsweise, ohne API-Schlüssel), recherchiert über Wikipedia",
+  "checked_on_site": false,
+  "stories": [
+    {
+      "slug": "a95-forstenrieder-park",
+      "title": "Ein Bahnhof aus Holz",
+      "place_name": "Forstenrieder Park",
+      "lat": 48.07,
+      "lon": 11.462,
+      "radius_km": 2.5,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "staunend",
+      "hook": "Letzter Königshirsch 1918 und ein Scheinbahnhof aus Holz gegen Bomber",
+      "source_url": "https://de.wikipedia.org/wiki/Forstenrieder_Park",
+      "score": 8,
+      "text": "Der Wald, durch den du hier fährst, war jahrhundertelang das Jagdrevier der Wittelsbacher. 1806 jagte hier sogar Napoleon, zur Feier, dass Bayern Königreich wurde. Hier fiel auch der letzte Königshirsch Bayerns. König Ludwig der Dritte schoss ihn am 7. Oktober 1918. Einen Monat später gab es in Bayern keinen König mehr. Im Zweiten Weltkrieg stand dann mitten in diesem Wald etwas, das hier gar nicht hingehörte: ein Bahnhof. Mit Lokomotiven. Alles aus Holz. Eine Attrappe, damit die Bomber ihre Last hier abwerfen und nicht auf München. Die hölzernen Lokomotiven sind längst verschwunden. Die Wildschweine sind geblieben."
+    },
+    {
+      "slug": "a95-ludwig-berg",
+      "title": "Zwei Uhren im See",
+      "place_name": "Berg am Starnberger See",
+      "lat": 47.99,
+      "lon": 11.35,
+      "radius_km": 3,
+      "tags": [
+        "kriminalfaelle-raetsel",
+        "geschichte"
+      ],
+      "tone": "rätselhaft",
+      "hook": "Ludwig II. und Gudden sterben 1886 im See, ihre Uhren bleiben 76 Minuten auseinander stehen",
+      "source_url": "https://de.wikipedia.org/wiki/Ludwig_II._(Bayern)",
+      "score": 8,
+      "text": "Pfingstsonntag 1886, kurz nach sechs Uhr abends. Am Ufer dieses Sees, nicht weit von hier, bittet König Ludwig der Zweite um einen Spaziergang. Vier Tage vorher hat man ihn entmündigt und in Neuschwanstein festgenommen. Jetzt sitzt er in Schloss Berg fest. Sein Psychiater, Bernhard von Gudden, geht mit ihm. Die Pfleger sollen diesmal zurückbleiben. Um acht wollen die beiden zum Essen zurück sein. Sie kommen nicht. Gegen halb elf findet man beide tot im seichten Wasser, wenige Schritte vom Ufer. Die Taschenuhr des Königs ist um 18 Uhr 54 stehen geblieben. Die von Gudden um 20 Uhr 10. Selbstmord, Flucht, ein Kampf im Wasser? Was in dieser einen Stunde geschah, weiß bis heute niemand."
+    },
+    {
+      "slug": "a95-foehrenwald",
+      "title": "Das letzte Schtetl",
+      "place_name": "Waldram bei Wolfratshausen",
+      "lat": 47.893,
+      "lon": 11.43,
+      "radius_km": 3,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "warm",
+      "hook": "Föhrenwald: jüdisches DP-Lager bis 1957, das letzte Schtetl Europas",
+      "source_url": "https://de.wikipedia.org/wiki/Lager_F%C3%B6hrenwald",
+      "score": 8,
+      "text": "Nicht weit von hier, im Wald bei Wolfratshausen, lag nach dem Krieg eine kleine jüdische Stadt. 1939 als Siedlung für Arbeiter der Sprengstofffabriken gebaut, wurde Föhrenwald im September 1945 ein Lager für jüdische Überlebende. Bis zu 5600 Menschen lebten hier. Fast alle sprachen Jiddisch. Es gab Schulen, eine eigene Polizei, ein Theater, ein Kino, Synagogen und eine Zeitung. Deutsche durften nicht hinein. Die Straßen hießen jetzt Pennsylvania-Straße und Ohio-Straße. Im Februar 1957 mussten die letzten Bewohner gehen. Föhrenwald gilt als das letzte Schtetl Europas. Heute heißt der Ort Waldram. Und im alten Badehaus erzählt ein kleines Museum seine Geschichte."
+    },
+    {
+      "slug": "a95-penzberg-roche",
+      "title": "Vom Kohlenschacht zum Labor",
+      "place_name": "Penzberg",
+      "lat": 47.738,
+      "lon": 11.365,
+      "radius_km": 2.5,
+      "tags": [
+        "technik",
+        "menschen-schicksale"
+      ],
+      "tone": "staunend",
+      "hook": "Penzbergs Bergwerk schließt 1966, auf dem Gelände entsteht das Biotech-Zentrum von Roche",
+      "source_url": "https://de.wikipedia.org/wiki/Penzberg",
+      "score": 8,
+      "text": "Penzberg war eine Bergarbeiterstadt. Rund 170 Jahre lang holten Männer hier Kohle aus der Erde. Am 30. September 1966 fuhr die letzte Schicht ein. Die Zeche war nicht mehr konkurrenzfähig, 1300 Bergleute verloren ihre Arbeit. Was wird aus einer Stadt, der man das Herz herausnimmt? Penzberg hatte Glück. Ab 1970 baute Boehringer Mannheim auf dem alten Bergwerksgelände ein Zentrum für Biotechnologie. 1997 kaufte Roche das Unternehmen. Heute sind dort mehr als 7700 Menschen beschäftigt, und Roche ist der größte Arbeitgeber der Stadt. Wo früher Kohle aus dem Schacht kam, wird heute im Labor geforscht. Und das Bockerl, die kleine Dampflok, die einst das Grubenholz zog, steht als Denkmal in der Stadt."
+    },
+    {
+      "slug": "a95-penzberger-mordnacht",
+      "title": "Die Penzberger Mordnacht",
+      "place_name": "Penzberg",
+      "lat": 47.752,
+      "lon": 11.377,
+      "radius_km": 2,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "28. April 1945: Bürgermeister Rummer rettet das Bergwerk, 17 Tote",
+      "source_url": "https://de.wikipedia.org/wiki/Penzberger_Mordnacht",
+      "score": 8,
+      "text": "Penzberg, 28. April 1945. Am Morgen meldet das Radio, der Krieg sei für Bayern vorbei. Hans Rummer, der alte Bürgermeister, den die Nazis 1933 abgesetzt hatten, handelt sofort. Er verhindert, dass das Bergwerk gesprengt wird, lässt Gefangene frei und setzt den Nazi-Bürgermeister ab. Doch die Meldung kam von Aufständischen. Der Krieg ist nicht vorbei. Soldaten umstellen das Rathaus. Gegen sechs Uhr abends werden Rummer und sieben Mitstreiter erschossen. In der Nacht zieht ein Werwolf-Trupp durch die Stadt und hängt weitere Menschen an Bäumen auf, darunter eine schwangere Frau. Siebzehn Tote, das ungeborene Kind mitgezählt. Nach dem Krieg wurden zwei Täter zum Tode verurteilt. Hingerichtet wurde keiner. In fünf weiteren Prozessen schrumpften die Strafen immer weiter."
+    },
+    {
+      "slug": "a95-sindelsdorf",
+      "title": "Der Turm der blauen Pferde",
+      "place_name": "Sindelsdorf",
+      "lat": 47.724,
+      "lon": 11.333,
+      "radius_km": 2,
+      "tags": [
+        "kultur",
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "rätselhaft",
+      "hook": "Franz Marc malt 1913 in Sindelsdorf den Turm der blauen Pferde, seit 1945 verschollen",
+      "source_url": "https://de.wikipedia.org/wiki/Der_Turm_der_blauen_Pferde",
+      "score": 8,
+      "text": "In Sindelsdorf, dem Dorf hier an der Autobahn, hatte Franz Marc sein Atelier. Kandinsky kam zu Besuch, August Macke, Gabriele Münter. Und hier malte Marc Anfang 1913 eines seiner berühmtesten Bilder: Der Turm der blauen Pferde. Zwei Meter hoch. 1919 kaufte es die Nationalgalerie in Berlin. 1937 hängten die Nazis es als entartet ab. Dann suchte Hermann Göring es sich für seine eigene Sammlung aus. Seit Kriegsende ist das Bild verschwunden. Einer will es 1945 in einem Haus in Berlin-Zehlendorf gesehen haben. Ein anderer ein paar Jahre später, mit Schnitten in der Leinwand. 2001 hieß es, es liege in einem Banksafe in Zürich. Bewiesen ist nichts. Vielleicht gibt es die blauen Pferde noch. Irgendwo."
+    },
+    {
+      "slug": "a95-murnau-muenter",
+      "title": "Bilder hinter dem Regal",
+      "place_name": "Murnau",
+      "lat": 47.677,
+      "lon": 11.21,
+      "radius_km": 3,
+      "tags": [
+        "kultur",
+        "menschen-schicksale"
+      ],
+      "tone": "warm",
+      "hook": "Gabriele Münter versteckt in Murnau Kandinskys Werke vor den Nazis und schenkt sie 1957 München",
+      "source_url": "https://de.wikipedia.org/wiki/Gabriele_M%C3%BCnter",
+      "score": 8,
+      "text": "In Murnau lebte die Malerin Gabriele Münter, zuerst zusammen mit Wassily Kandinsky. In ihrem Haus hier entstanden ab 1909 Bilder, die wir heute den Blauen Reiter nennen. Dann kam der Erste Weltkrieg. Kandinsky ging nach Russland. Erst Jahre später erfuhr Münter, dass er dort längst eine andere geheiratet hatte. Seine Bilder aber blieben bei ihr. Als die Nazis 1938 begannen, entartete Kunst einzuziehen, versteckte Münter alles in einem schwer zugänglichen Kellerraum, hinter Regalen. Kandinsky, Marc, Klee, ihre eigenen Werke. Das Versteck hielt bis zum Kriegsende. Zu ihrem achtzigsten Geburtstag, 1957, schenkte sie alles der Stadt München. Über neunzig Ölbilder von Kandinsky. Von dem Mann, der sie verlassen hatte."
+    },
+    {
+      "slug": "a95-autobahn",
+      "title": "Die Autobahn, die nirgends ankommt",
+      "place_name": "Loisachbrücke Ohlstadt",
+      "lat": 47.635,
+      "lon": 11.225,
+      "radius_km": 2.5,
+      "tags": [
+        "technik"
+      ],
+      "tone": "heiter",
+      "hook": "A95: nicht ans Netz angeschlossen, endet vor Garmisch, längste Brücke Bayerns, 1972 olympisches Zeitfahren",
+      "source_url": "https://de.wikipedia.org/wiki/Bundesautobahn_95",
+      "score": 8,
+      "text": "Du fährst gerade auf einer Autobahn, die nirgends richtig ankommt. Die A95 ist eine von nur drei Autobahnen in Deutschland, die gar nicht mit dem übrigen Netz verbunden sind. In München mündet sie in den Mittleren Ring. Und hier im Süden hört sie einfach auf, bei Eschenlohe, ein paar Kilometer vor Garmisch. Den Weiterbau plant man seit 1964. Verschoben, gestrichen, wieder geplant. Dafür hat sie die längste Brücke Bayerns: 1315 Meter über die Loisach und das Murnauer Moos. Für die Pfeiler wurde mitten im Moor gesprengt. Und 1972 war das Stück zwischen München und Starnberg gesperrt, für Radfahrer. Das olympische Mannschaftszeitfahren lief über die Autobahn."
+    },
+    {
+      "slug": "a95-zugspitze",
+      "title": "Zwei Gulden für den Gipfel",
+      "place_name": "Zugspitze",
+      "lat": 47.56,
+      "lon": 11.135,
+      "radius_km": 2.5,
+      "tags": [
+        "geschichte",
+        "natur"
+      ],
+      "tone": "staunend",
+      "hook": "Erstbesteigung 1820 durch einen Landvermesser; der Westgipfel wurde 1938 gesprengt",
+      "source_url": "https://de.wikipedia.org/wiki/Zugspitze",
+      "score": 8,
+      "text": "Bis Anfang des 19. Jahrhunderts galt die Zugspitze als unbesteigbar. Am 27. August 1820, um Viertel vor zwölf, stand trotzdem jemand oben: Leutnant Josef Naus. Kein Abenteurer, sondern Landvermesser, unterwegs für den Atlas von Bayern. Bei ihm waren sein Messgehilfe und ein Bergführer namens Johann Georg Tauschl. Der bekam für den Tag zwei Gulden und 42 Kreuzer. Dann zog ein Gewitter auf, und sie stiegen schnell wieder ab. Den Gipfel, auf dem sie standen, gibt es übrigens nicht mehr. 1938 wurde der Westgipfel gesprengt, für eine Flugleitstelle der Wehrmacht, die nie gebaut wurde. Und das vergoldete Gipfelkreuz? Auf das haben am Kriegsende amerikanische Soldaten geschossen. Das Original steht heute im Museum in Garmisch."
+    },
+    {
+      "slug": "a95-werdenfels-hexen",
+      "title": "Das Wasserglas",
+      "place_name": "Farchant",
+      "lat": 47.528,
+      "lon": 11.112,
+      "radius_km": 2,
+      "tags": [
+        "geschichte",
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "ernst",
+      "hook": "Werdenfelser Hexenverfolgung 1589 bis 1591: 51 Tote, ein zersprungenes Glas als Beweis",
+      "source_url": "https://sonntagsblatt.de/artikel/bayern/historische-fuehrungen-zu-hexenverfolgung-garmisch",
+      "score": 8,
+      "text": "Diese Gegend heißt Werdenfelser Land. Damals gehörte sie zu Freising. Zwischen 1589 und 1591 wurden hier 127 Menschen der Hexerei beschuldigt. Einundfünfzig von ihnen starben, fünfzig Frauen und ein Mann. An sieben Gerichtstagen wurden sie hingerichtet. Manche wurden erst erwürgt und dann verbrannt. Andere lebendig. Wie konnte das passieren? Kälte, Missernten, Neid, Angst. Und manchmal reichte ein Glas Wasser. Der Eibseefischer Hans Ostler kochte ein Wasserglas. Als die Tirolerin Ursula Klöck zu ihm kam, zersprang es. Daraufhin wurde sie beschuldigt. Gästeführerinnen in Garmisch erzählen heute die Geschichte der Opfer. Und sie wünschen sich eine Tafel, die an sie erinnert."
+    },
+    {
+      "slug": "a95-garmisch-partenkirchen",
+      "title": "Zwei Orte, ein Bindestrich",
+      "place_name": "Garmisch-Partenkirchen",
+      "lat": 47.495,
+      "lon": 11.105,
+      "radius_km": 2,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "heiter",
+      "hook": "1935 erzwungene Fusion für Olympia 1936, ein falsches Wappen, und bis heute kein Stadtrecht",
+      "source_url": "https://de.wikipedia.org/wiki/Garmisch-Partenkirchen",
+      "score": 8,
+      "text": "Garmisch-Partenkirchen sind eigentlich zwei Orte. Partenkirchen geht auf eine römische Station zurück, Partanum, und lag an der Handelsstraße nach Italien, auf der die Fugger und Welser reisten. Garmisch lebte von den Flößern auf der Loisach. Jahrhundertelang waren das zwei konkurrierende Märkte. Dann kamen die Olympischen Winterspiele 1936. Unter massivem Druck der NSDAP wurden die beiden am 1. Januar 1935 zwangsvereinigt. Ein neues Wappen musste her. Man nahm das der Grafen von Eschenlohe, weil man glaubte, sie hätten hier einst geherrscht. Haben sie nie. Und noch etwas. Garmisch-Partenkirchen ist bis heute keine Stadt, sondern ein Markt. Der letzte Kreishauptort Deutschlands ohne Stadtrecht. Und er will es auch gar nicht anders."
+    },
+    {
+      "slug": "a95-strauss",
+      "title": "Ich bin Richard Strauss",
+      "place_name": "Garmisch",
+      "lat": 47.4985,
+      "lon": 11.089,
+      "radius_km": 1.5,
+      "tags": [
+        "menschen-schicksale",
+        "kultur"
+      ],
+      "tone": "schmunzelnd",
+      "hook": "30. April 1945: Strauss empfängt die US-Armee an der Tür seiner Villa",
+      "source_url": "https://wpr.org/music/richard-strauss-and-yanks",
+      "score": 8,
+      "text": "Am Morgen des 30. April 1945 rollen amerikanische Panzer in Garmisch ein, auf die Wiese neben einer großen Villa. Gegen elf kommen Jeeps die Einfahrt herauf. Drinnen packt die Familie schon Essen und Wertsachen zusammen. Da tritt ein alter Mann vor die Tür, über achtzig, und sagt: Ich bin Richard Strauss, der Komponist des Rosenkavalier und der Salome. In einem der Jeeps sitzt ein Major namens Kramer, und der liebt Musik. Er befiehlt seinen Leuten, den Komponisten zu respektieren. Strauss bittet die Amerikaner herein, auf Wein und Hirschragout. Vor das Haus kommt ein Schild: Off Limits. Danach wollten viele Soldaten den berühmten Strauss kennenlernen. Einige glaubten allerdings, er habe den Donauwalzer geschrieben."
+    }
+  ]
+}
