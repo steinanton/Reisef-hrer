@@ -85,7 +85,10 @@ final class TripController: ObservableObject {
         player.stopAll()
         engine = TriggerEngine()   // eigene, nicht gespeicherte Liste für die Testfahrt
         playedStoryIds = []
-        if triggers.isEmpty { await reload(lat: 47.85, lon: 12.3, force: true) }
+        if triggers.isEmpty {
+            statusText = "Lade Geschichten …"
+            await reload(lat: 47.85, lon: 12.3, force: true)
+        }
         guard !triggers.isEmpty else { statusText = "Keine Geschichten geladen"; return }
         mode = .simulating
         statusText = "Testfahrt läuft"
@@ -142,7 +145,7 @@ final class TripController: ObservableObject {
             loadedCenter = (lat, lon)
             errorText = nil
             if let data = try? JSONEncoder().encode(list) { try? data.write(to: Self.triggersFile) }
-            await prefetch(list)
+            Task { await prefetch(list) }   // im Hintergrund, Start wartet nicht darauf
         } catch {
             errorText = "Geschichten nicht geladen: \(error.localizedDescription)"
         }
