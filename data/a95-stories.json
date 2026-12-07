@@ -42,7 +42,7 @@
       "place_name": "Waldram bei Wolfratshausen",
       "lat": 47.893,
       "lon": 11.43,
-      "radius_km": 3,
+      "radius_km": 3.6,
       "tags": [
         "menschen-schicksale",
         "geschichte"
@@ -76,7 +76,7 @@
       "place_name": "Penzberg",
       "lat": 47.752,
       "lon": 11.377,
-      "radius_km": 2,
+      "radius_km": 3.0,
       "tags": [
         "geschichte"
       ],
@@ -109,7 +109,7 @@
       "place_name": "Murnau",
       "lat": 47.677,
       "lon": 11.21,
-      "radius_km": 3,
+      "radius_km": 4.1,
       "tags": [
         "kultur",
         "menschen-schicksale"
@@ -159,7 +159,7 @@
       "place_name": "Farchant",
       "lat": 47.528,
       "lon": 11.112,
-      "radius_km": 2,
+      "radius_km": 2.0,
       "tags": [
         "geschichte",
         "kriminalfaelle-raetsel"
@@ -192,7 +192,7 @@
       "place_name": "Garmisch",
       "lat": 47.4985,
       "lon": 11.089,
-      "radius_km": 1.5,
+      "radius_km": 1.8,
       "tags": [
         "menschen-schicksale",
         "kultur"
