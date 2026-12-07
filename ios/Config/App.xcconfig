@@ -1,0 +1,8 @@
+// Öffentliche Projektwerte. Der Publishable Key ist für Apps gedacht und darf ins Repo,
+// Service-/Secret-Keys gehören NIE hierher.
+SUPABASE_URL = https:/$()/xrhuxvfkikynaawvjoij.supabase.co
+SUPABASE_PUBLISHABLE_KEY =
+DEVELOPMENT_TEAM =
+
+// Lokale Werte (Apple-Team-ID, Key) stehen in Local.xcconfig, die nicht eingecheckt wird.
+#include? "Local.xcconfig"

@@ -1,0 +1,704 @@
+{
+  "route": "A8 München → Salzburg",
+  "direction": "Richtung Salzburg",
+  "voice": {
+    "provider": "elevenlabs",
+    "model": "eleven_v4",
+    "voice_id": "re2r5d74PqDzicySNW0I",
+    "voice_name": "Leon Stern"
+  },
+  "stories": [
+    {
+      "number": 1,
+      "slug": "neubiberg",
+      "title": "Die Autobahn unter der Startbahn",
+      "place": "Neubiberg",
+      "tags": [
+        "technik"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 48.073,
+        "lon": 11.638
+      },
+      "trigger": {
+        "lat": 48.08349,
+        "lon": 11.61777,
+        "bearing_deg": 170,
+        "route_km": 3.7,
+        "checked_on_site": false
+      },
+      "audio_file": "01-neubiberg.mp3",
+      "text": "Gleich wird es kurz dunkel. Der Tunnel, durch den du fährst, führt nicht unter einem Berg hindurch, sondern unter einer Startbahn. Über dir lag der Flugplatz Neubiberg. Nach dem Krieg stationierten die Amerikaner hier Düsenjäger, und die brauchten mehr Anlauf als Propellermaschinen. Also wurde die Bahn verlängert, und dafür musste sogar die Autobahn umziehen. In den Sechzigern heulten dann andere Motoren: Auf dem Flugplatz fuhr man Autorennen, eine Runde fast sechs Kilometer lang. 1970 gewann das Prominentenrennen ausgerechnet eine Skifahrerin, Rosi Mittermaier. Geflogen wird hier nicht mehr. Die Startbahn aber gibt es noch. Sie liegt heute mitten in einem Park."
+    },
+    {
+      "number": 2,
+      "slug": "kurven",
+      "title": "Kurven mit Absicht",
+      "place": "Taufkirchen",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "nüchtern",
+      "poi": {
+        "lat": 48.048,
+        "lon": 11.617
+      },
+      "trigger": {
+        "lat": 48.06257,
+        "lon": 11.63603,
+        "bearing_deg": 135,
+        "route_km": 6.2,
+        "checked_on_site": false
+      },
+      "audio_file": "02-kurven.mp3",
+      "text": "Warum ist diese Autobahn eigentlich so kurvig? Weil sie so sein sollte. Im Herbst 1933 begannen hier bei Taufkirchen die ersten Erdarbeiten, im März 1934 inszenierte Hitler den Spatenstich als große Propagandaschau. Die Planer legten die Strecke nicht auf dem schnellsten Weg nach Salzburg. Sie führten sie über Hügel und durch Bögen, damit die Fahrer immer wieder die Alpen vor sich sahen. Das Regime hatte dafür sogar ein Wort: Autowandern. Die Autobahn als Aussichtsstraße, zu einer Zeit, in der kaum jemand ein Auto besaß. Die Folge spürt man bis heute. Die Trasse ist in weiten Teilen noch die der Dreißigerjahre, und am Irschenberg geht es mit bis zu sieben Prozent bergauf."
+    },
+    {
+      "number": 3,
+      "slug": "hofoldinger-forst",
+      "title": "Der Flughafen, der hier nie gebaut wurde",
+      "place": "Hofoldinger Forst",
+      "tags": [
+        "was-fast-passiert-waere"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.965,
+        "lon": 11.725
+      },
+      "trigger": {
+        "lat": 47.96691,
+        "lon": 11.68747,
+        "bearing_deg": 170,
+        "route_km": 18.18,
+        "checked_on_site": false
+      },
+      "audio_file": "03-hofoldinger-forst.mp3",
+      "text": "Schauen Sie kurz nach links und rechts: Wald, sechseinhalb Kilometer lang. Und jetzt stellen Sie sich hier Landebahnen vor, Terminals, Parkhäuser. 1963 war der Hofoldinger Forst als Standort für den neuen Münchner Flughafen im Gespräch. Erst 1969 wanderten die Pläne in den Norden der Stadt, dorthin, wo der Flughafen heute steht. Der Wald blieb Wald. Er hat übrigens schon ganz anderen Verkehr gesehen. Quer hindurch läuft die Via Julia, eine Römerstraße. Ihr Verlauf ist bis heute zu erkennen, auf Teilen davon fährt man inzwischen Fahrrad. Zweitausend Jahre Fernverkehr also, und nur der Flieger hat es nicht hierher geschafft."
+    },
+    {
+      "number": 4,
+      "slug": "holzkirchen",
+      "title": "Fünf Kilometer unter Holzkirchen",
+      "place": "Holzkirchen",
+      "tags": [
+        "technik",
+        "natur"
+      ],
+      "tone": "nüchtern",
+      "poi": {
+        "lat": 47.8833,
+        "lon": 11.7
+      },
+      "trigger": {
+        "lat": 47.90519,
+        "lon": 11.71873,
+        "bearing_deg": 165,
+        "route_km": 25.45,
+        "checked_on_site": false
+      },
+      "audio_file": "04-holzkirchen.mp3",
+      "text": "Unter Holzkirchen ist es heiß. Sehr heiß. Wer hier fünf Kilometer senkrecht nach unten käme, stünde in Wasser mit über 150 Grad. Genau dorthin hat die Gemeinde gebohrt. Die zweite Bohrung ist mehr als sechs Kilometer lang und reicht rund 5.100 Meter tief. Sie gilt als die tiefste und längste Geothermiebohrung Deutschlands. Seit 2019 holt die Anlage das heiße Wasser nach oben und macht daraus Wärme und Strom. Oben merkt man davon nichts. Ein Ort im Voralpenland, Kirchturm, Marktplatz. Und darunter ein Kochtopf, den die Erde seit Jahrmillionen warm hält."
+    },
+    {
+      "number": 5,
+      "slug": "mangfallbruecke",
+      "title": "Die Brücke, die gesprengt wurde",
+      "place": "Weyarn, Mangfallbrücke",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "poi": {
+        "lat": 47.864,
+        "lon": 11.7815
+      },
+      "trigger": {
+        "lat": 47.87174,
+        "lon": 11.77914,
+        "bearing_deg": 121,
+        "route_km": 31.5,
+        "checked_on_site": false
+      },
+      "audio_file": "05-mangfallbruecke.mp3",
+      "text": "In wenigen Sekunden fährst du über ein Tal, und du wirst es kaum merken. Sechzig Meter unter dir fließt die Mangfall. Als die Brücke im Januar 1936 eröffnet wurde, war sie eines der ersten großen Bauwerke der Reichsautobahn und Vorbild für viele weitere. Neun Jahre später lag sie im Fluss. In den letzten Kriegstagen 1945 sprengten deutsche Truppen sie auf dem Rückzug. Wer genau den Befehl ausführte, darüber sind sich die Quellen nicht einig. Die Fahrbahn und ein Pfeiler waren zerstört. Jahrelang rollte der Verkehr über eine Behelfsbrücke aus Stahl, eine Spur je Richtung. Die Brücke von heute stammt aus den Fünfzigern. Unter der Fahrbahn verläuft ein Weg für Fußgänger und Radfahrer."
+    },
+    {
+      "number": 6,
+      "slug": "wilparting",
+      "title": "Zwei Heilige, ein Jahr",
+      "place": "Irschenberg, Wilparting",
+      "tags": [
+        "sagen-legenden"
+      ],
+      "tone": "ruhig",
+      "poi": {
+        "lat": 47.8186,
+        "lon": 11.9006
+      },
+      "trigger": {
+        "lat": 47.82978,
+        "lon": 11.88883,
+        "bearing_deg": 129,
+        "route_km": 41.63,
+        "checked_on_site": false
+      },
+      "audio_file": "06-wilparting.mp3",
+      "text": "Rechts unten steht eine kleine weiße Kirche vor den Bergen. Das Bild kennt fast jeder, der diese Strecke fährt. Die Geschichte dazu kennt fast keiner. Der Überlieferung nach lebten hier vor über dreizehnhundert Jahren zwei Männer: Marinus, ein Wanderbischof, und sein Neffe Anian, ein Diakon. Jeder wohnte in seiner eigenen Zelle. Im Jahr 697 starb Marinus hier als Märtyrer. Anian starb im selben Jahr in seiner Klause, eines natürlichen Todes. Seitdem pilgern Menschen nach Wilparting. Neben der Kirche steht eine Linde, die auf etwa 750 Jahre geschätzt wird. Sie hat die Pilger zu Fuß gesehen, zu Pferd, und jetzt jeden Tag Zehntausende, die mit hundertdreißig vorbeifahren."
+    },
+    {
+      "number": 7,
+      "slug": "scheinheiligen",
+      "title": "Burger gegen Postkarte",
+      "place": "Irschenberg",
+      "tags": [
+        "kultur"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.8333,
+        "lon": 11.9167
+      },
+      "trigger": {
+        "lat": 47.8291,
+        "lon": 11.91367,
+        "bearing_deg": 125,
+        "route_km": 43.63,
+        "checked_on_site": false
+      },
+      "audio_file": "07-scheinheiligen.mp3",
+      "text": "Am Irschenberg gab es einmal richtig Ärger, und zwar wegen eines Schnellrestaurants. Es sollte genau dort entstehen, wo der berühmte Blick von der Autobahn auf die Kirche von Wilparting fällt. Der Filmstudent Thomas Kronthaler machte daraus seinen Abschlussfilm. In „Die Scheinheiligen“ weigert sich eine Witwe, ihren Grund für ein Fast-Food-Lokal mit Autobahnzufahrt herzugeben, und hält den Bürgermeister samt Spezln in Schach. Gedreht wurde an den Originalschauplätzen, die Irschenberger halfen mit. Rund 180.000 Menschen sahen die Satire im Kino. Der Regisseur Marcus Rosenmüller nannte sie später einen Vorläufer seines eigenen Erfolgs „Wer früher stirbt ist länger tot“. Das Restaurant steht trotzdem."
+    },
+    {
+      "number": 8,
+      "slug": "bad-aibling-station",
+      "title": "Die weißen Kugeln",
+      "place": "Bad Aibling",
+      "tags": [
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "nüchtern",
+      "poi": {
+        "lat": 47.88,
+        "lon": 11.987
+      },
+      "trigger": {
+        "lat": 47.82647,
+        "lon": 11.94293,
+        "bearing_deg": 67,
+        "route_km": 46.23,
+        "checked_on_site": false
+      },
+      "audio_file": "08-bad-aibling-station.mp3",
+      "text": "Bei Bad Aibling stehen große weiße Kugeln in der Landschaft. Sie sehen aus wie Golfbälle für Riesen. Darin stecken Antennen. Im Kalten Krieg bauten die Amerikaner hier eine ihrer wichtigsten Abhörstationen in Europa auf. Ab 1971 führte der Geheimdienst NSA das Kommando. Bis zu tausend Menschen arbeiteten auf dem Gelände und hörten mit: sowjetischen Militärfunk, Satellitenverbindungen. Die Station gehörte zum weltweiten Abhörnetz Echelon. 2002 sollte Schluss sein. Dann kam der 11. September, und die Amerikaner blieben noch bis 2004. Die Kugeln stehen noch. Heute betreibt sie der Bundesnachrichtendienst. Und auf dem alten Kasernengelände nebenan feiert man einmal im Jahr ein Musikfestival. Es heißt Echelon."
+    },
+    {
+      "number": 9,
+      "slug": "zugunglueck",
+      "title": "Sechs Uhr siebenundvierzig",
+      "place": "Bad Aibling",
+      "tags": [
+        "katastrophe"
+      ],
+      "tone": "ernst",
+      "poi": {
+        "lat": 47.858,
+        "lon": 12.04
+      },
+      "trigger": {
+        "lat": 47.82076,
+        "lon": 12.00752,
+        "bearing_deg": 95,
+        "route_km": 51.2,
+        "checked_on_site": false
+      },
+      "audio_file": "09-zugunglueck.mp3",
+      "text": "Am 9. Februar 2016, einem Dienstag, sind kurz vor sieben Uhr früh zwei Regionalzüge im Mangfalltal unterwegs. Die Strecke zwischen Bad Aibling und Kolbermoor ist eingleisig. Ein Zug müsste warten. Aber beide bekommen freie Fahrt. Um 6 Uhr 47 stoßen sie frontal zusammen. Zwölf Menschen sterben, 89 werden verletzt. Die Ermittler finden keinen technischen Fehler. Sie finden einen Fahrdienstleiter, der während der Schicht auf seinem Handy gespielt hat. Abgelenkt setzte er falsche Signale. Er gesteht und wird zu dreieinhalb Jahren Haft verurteilt. Ein Mann, ein Telefon, ein paar Minuten. Mehr hat es nicht gebraucht."
+    },
+    {
+      "number": 10,
+      "slug": "spuk",
+      "title": "Der Spuk in der Anwaltskanzlei",
+      "place": "Rosenheim",
+      "tags": [
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "gruselig",
+      "poi": {
+        "lat": 47.856,
+        "lon": 12.128
+      },
+      "trigger": {
+        "lat": 47.80903,
+        "lon": 12.10341,
+        "bearing_deg": 98,
+        "route_km": 58.49,
+        "checked_on_site": false
+      },
+      "audio_file": "10-spuk.mp3",
+      "text": "Rosenheim, Herbst 1967. In einer Anwaltskanzlei drehen sich die Leuchtröhren an der Decke von selbst aus der Fassung. Sicherungen fliegen heraus. Es knallt. Und das Telefon wählt bis zu fünfzigmal am Tag die Zeitansage, ohne dass jemand den Hörer berührt. Die Stadtwerke rücken an und messen. Physiker kommen. Polizisten. Am Ende gibt es rund vierzig Zeugen. Ein Professor aus Freiburg ist sicher: Das ist Psychokinese, und sie geht von der 19-jährigen Auszubildenden aus. Andere suchen genauer und finden Nylonfäden an einer Lampe und hinter einem Schrank einen Gummiknüppel. Im Januar 1968 kündigt die junge Frau. Von diesem Tag an ist Ruhe. Was davon Spuk war und was Schwindel, darüber wird bis heute gestritten."
+    },
+    {
+      "number": 11,
+      "slug": "wendelsteinbahn",
+      "title": "Ein Mann kauft sich eine Bergbahn",
+      "place": "Wendelstein",
+      "tags": [
+        "menschen-schicksale"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.7028,
+        "lon": 12.0122
+      },
+      "trigger": {
+        "lat": 47.81751,
+        "lon": 12.03376,
+        "bearing_deg": 95,
+        "route_km": 53.2,
+        "checked_on_site": false
+      },
+      "audio_file": "11-wendelsteinbahn.mp3",
+      "text": "Siehst du rechts den Berg mit dem Sendemast? Das ist der Wendelstein. Seit 1912 fährt dort eine Zahnradbahn hinauf, die älteste in Bayern, die noch in Betrieb ist. Sie war die Idee eines einzigen Mannes. Otto von Steinbeis, ein Industrieller, wollte sie haben. Und weil er sie haben wollte, zahlte er sie selbst: rund drei Millionen Goldmark aus eigener Tasche. Etwa 800 Arbeiter, die meisten aus Bosnien und Italien, schlugen die Trasse in gut zwei Jahren in den Fels. Sieben Tunnel, zwölf Brücken, 35 Tonnen Sprengstoff. Im Mai 1912 fuhr der erste Zug bis ganz nach oben. Die Bahn fährt immer noch. Mit eigenem Strom, aus einem eigenen Wasserkraftwerk."
+    },
+    {
+      "number": 12,
+      "slug": "herbstfest",
+      "title": "Die fünfte Jahreszeit",
+      "place": "Rosenheim",
+      "tags": [
+        "essen-trinken"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.856,
+        "lon": 12.128
+      },
+      "trigger": {
+        "lat": 47.80674,
+        "lon": 12.12997,
+        "bearing_deg": 98,
+        "route_km": 60.49,
+        "checked_on_site": false
+      },
+      "audio_file": "12-herbstfest.mp3",
+      "text": "In München sagt man Wiesn. In Rosenheim sagt man Herbstfest, und wer von hier ist, sagt das mit einem gewissen Unterton. Am letzten Samstag im August geht es los, sechzehn Tage lang. Über eine Million Menschen kommen jedes Jahr. Damit ist es das viertgrößte Volksfest in Bayern. Das Bier ist ein Märzen, und es kommt von genau zwei Brauereien aus der Stadt: Auerbräu und Flötzinger. Mehr braucht es nicht. Reich geworden ist Rosenheim übrigens schon lange vor dem Bier. Im Mittelalter fuhren die Schiffsmeister von hier den Inn hinunter bis Wien und Budapest, mit Getreide, Salz und Seide an Bord."
+    },
+    {
+      "number": 13,
+      "slug": "kampenwand",
+      "title": "Das Kreuz aus Alteisen",
+      "place": "Kampenwand",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "erst heiter, dann ernst",
+      "poi": {
+        "lat": 47.7561,
+        "lon": 12.3667
+      },
+      "trigger": {
+        "lat": 47.8031,
+        "lon": 12.31791,
+        "bearing_deg": 72,
+        "route_km": 74.98,
+        "checked_on_site": false
+      },
+      "audio_file": "13-kampenwand.mp3",
+      "text": "Es gibt in Bayern einen Spruch, den fast jeder kennt: I gangat gern auf d'Kampenwand, wann i mit meiner Wampn kannt. Ich ginge gern hinauf, wenn mein Bauch es zuließe. Der Berg dazu steht rechts vor dir, der mit dem gezackten Grat. Wie ein Hahnenkamm, daher der Name. Ganz oben steht ein Kreuz, zwölf Meter hoch, das höchste Gipfelkreuz der Bayerischen Alpen. Und das ist keine lustige Geschichte mehr. 1950 haben es die Chiemgauer aufgestellt, für ihre Toten aus zwei Weltkriegen. Es besteht aus Alteisen. Mit Maultieren und einer Handwinde kam das Eisen auf den Gipfel und wurde zum Kreuz verschweißt. Wer es dem Spruch zum Trotz versuchen will: Seit 1957 fährt von Aschau eine Seilbahn."
+    },
+    {
+      "number": 14,
+      "slug": "rasthaus-chiemsee",
+      "title": "Das Rasthaus, in dem Amerika Urlaub machte",
+      "place": "Bernau am Chiemsee",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "nüchtern",
+      "poi": {
+        "lat": 47.8297,
+        "lon": 12.4114
+      },
+      "trigger": {
+        "lat": 47.83409,
+        "lon": 12.39735,
+        "bearing_deg": 95,
+        "route_km": 82.13,
+        "checked_on_site": false
+      },
+      "audio_file": "14-rasthaus-chiemsee.mp3",
+      "text": "Links am Ufer steht ein langes Gebäude, das aussieht wie ein riesiger Bauernhof. Zweihundertfünfzig Meter lang. Es war das erste große Rasthaus der Reichsautobahn, eröffnet im August 1937. 800 Arbeiter hatten es in einem Jahr in den weichen Uferboden gesetzt, auf rund 1.400 Betonpfählen. Es gab ein Restaurant, ein Strandbad und einen Steg für Ausflugsdampfer. Im Sommer 1939 kamen so viele Leute, dass man zeitweise schließen musste. Dann kam der Krieg, und das Rasthaus wurde Lazarett. 1945 zogen die Amerikaner ein und blieben 57 Jahre. Bis 2002 machten hier US-Soldaten Urlaub, mit eigenem Laden. Heute ist das Haus eine Klinik. Wer rasten will, fährt ein paar hundert Meter weiter."
+    },
+    {
+      "number": 15,
+      "slug": "ludwig",
+      "title": "Zehn Tage im teuersten Schloss",
+      "place": "Herreninsel",
+      "tags": [
+        "menschen-schicksale"
+      ],
+      "tone": "melancholisch",
+      "poi": {
+        "lat": 47.8602,
+        "lon": 12.4003
+      },
+      "trigger": {
+        "lat": 47.83388,
+        "lon": 12.42404,
+        "bearing_deg": 91,
+        "route_km": 84.13,
+        "checked_on_site": false
+      },
+      "audio_file": "15-ludwig.mp3",
+      "text": "Auf der Insel da draußen steht ein Schloss, das teurer war als Neuschwanstein und Linderhof zusammen. Sein Bauherr hat darin zehn Tage gewohnt. König Ludwig der Zweite kaufte die Herreninsel 1873, als eine Holzfirma sie kahlschlagen wollte. Dann ließ er sich dort sein Versailles bauen, zu Ehren des Sonnenkönigs. Der Spiegelsaal ist 75 Meter lang, zwei Meter länger als das Original. Im Speisezimmer versinkt der Tisch im Boden, damit der König beim Essen keine Diener sehen musste. Nur eine Küche gab es im Schloss nicht. Das Essen kam aus dem alten Schloss herüber. Im September 1885 zog Ludwig ein, vom 7. bis zum 16. Ein Jahr später war er tot, das Geld war aus, und ein Flügel blieb für immer Fundament."
+    },
+    {
+      "number": 16,
+      "slug": "verfassungskonvent",
+      "title": "Elf Männer und eine Verfassung",
+      "place": "Herreninsel",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "warm",
+      "poi": {
+        "lat": 47.8675,
+        "lon": 12.3964
+      },
+      "trigger": {
+        "lat": 47.83687,
+        "lon": 12.44998,
+        "bearing_deg": 70,
+        "route_km": 86.13,
+        "checked_on_site": false
+      },
+      "audio_file": "16-verfassungskonvent.mp3",
+      "text": "August 1948. Deutschland liegt in Trümmern, und elf Männer fahren auf eine Insel im Chiemsee. Jedes westdeutsche Land hat einen geschickt. Ihr Auftrag: in zwei Wochen den Entwurf für eine Verfassung schreiben. Sie tagen im Alten Schloss auf der Herreninsel, die erste Sitzung im ehemaligen Speisezimmer von König Ludwig. Die Insel ist abgeschieden, und genau das hilft. Man geht zusammen spazieren, isst zusammen, es wird sogar getanzt, und manches klärt sich abends im Hotelzimmer statt im Sitzungssaal. Am Ende liegt ein Bericht vor, mit einem vollständigen Entwurf: 149 Artikel. Mit dieser Vorlage arbeitet der Parlamentarische Rat, der das Grundgesetz schreibt. Es beginnt also nicht in Bonn. Es beginnt hier, auf einer Insel."
+    },
+    {
+      "number": 17,
+      "slug": "laura",
+      "title": "Laura fährt seit 1887",
+      "place": "Prien am Chiemsee",
+      "tags": [
+        "technik",
+        "kinder"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.856,
+        "lon": 12.346
+      },
+      "trigger": {
+        "lat": 47.82198,
+        "lon": 12.38009,
+        "bearing_deg": 40,
+        "route_km": 80.13,
+        "checked_on_site": false
+      },
+      "audio_file": "17-laura.mp3",
+      "text": "In Prien fährt eine Dampflok, die älter ist als das Auto deiner Urgroßeltern. Sie heißt Laura, Baujahr 1887, und sie tut seit damals dasselbe: Sie zieht Wagen vom Bahnhof zum Hafen. Knapp zwei Kilometer. Schuld ist König Ludwig. Als er 1886 starb, wurde sein Schloss auf der Herreninsel für Besucher geöffnet, und plötzlich wollten alle hin. In Prien brach Chaos aus, weil die Gäste vom Bahnhof mit Kutschen zum Schiff mussten. Also baute man eine kleine Bahn, und zwar schnell: Baubeginn im Mai 1887, Eröffnung im Juli. Die Einheimischen sagen Bockerlbahn. Anwohner haben sich über den Lärm beschwert. Geholfen hat es ihnen nicht. Laura steht unter Denkmalschutz."
+    },
+    {
+      "number": 18,
+      "slug": "torhalle",
+      "title": "Die Engel, die nie fertig wurden",
+      "place": "Fraueninsel",
+      "tags": [
+        "kultur"
+      ],
+      "tone": "ruhig",
+      "poi": {
+        "lat": 47.8717,
+        "lon": 12.425
+      },
+      "trigger": {
+        "lat": 47.83862,
+        "lon": 12.47659,
+        "bearing_deg": 86,
+        "route_km": 88.13,
+        "checked_on_site": false
+      },
+      "audio_file": "18-torhalle.mp3",
+      "text": "Auf der kleineren Insel im Chiemsee, der Fraueninsel, steht ein unscheinbares Torhaus. Es ist über zwölfhundert Jahre alt. Im Obergeschoss hat jemand Erzengel an die Wand gemalt und ist nie fertig geworden. Warum? Vermutlich, weil sein Auftraggeber alles verlor. Herzog Tassilo der Dritte gilt als Gründer des Klosters, die Kirche wurde im Jahr 782 geweiht. Wenige Jahre später setzte Karl der Große ihn ab. Die Maler legten die Pinsel weg, und die Engel gerieten in Vergessenheit. Erst 1928 hat man sie wiederentdeckt. Und erst 1961 begriff man, wie alt das Haus wirklich ist. Im 19. Jahrhundert hatten die Chiemseemaler darin ihr Atelier. Sie ahnten nicht, in was für einem Gebäude sie standen."
+    },
+    {
+      "number": 19,
+      "slug": "tuettensee",
+      "title": "Der Komet, den es nicht gab",
+      "place": "Grabenstätt, Tüttensee",
+      "tags": [
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.8472,
+        "lon": 12.5681
+      },
+      "trigger": {
+        "lat": 47.82663,
+        "lon": 12.55723,
+        "bearing_deg": 102,
+        "route_km": 94.34,
+        "checked_on_site": false
+      },
+      "audio_file": "19-tuettensee.mp3",
+      "text": "Ist im Chiemgau ein Komet eingeschlagen? Seit dem Jahr 2000 behauptet das eine Gruppe von Heimatforschern. Ein Brocken von einem Kilometer Durchmesser sei über Bayern zerplatzt, irgendwann in den zweitausend Jahren vor Christus. Der größte Krater sei der Tüttensee bei Grabenstätt. Manche sehen darin sogar den Ursprung einer griechischen Sage: Phaethon, der mit dem Sonnenwagen abstürzt. Eine großartige Geschichte. Die Fachleute halten nur leider nichts davon. Das Landesamt für Umwelt sagt: widerlegt. Der Tüttensee sei ein Toteisloch vom Ende der Eiszeit, entstanden, als ein Eisblock im Boden schmolz. Die Torfschichten im See sind ungestört. Und das angebliche Kometengestein entpuppte sich 2019 als Industriekoks. Die Heimatforscher machen trotzdem weiter."
+    },
+    {
+      "number": 20,
+      "slug": "mammut",
+      "title": "Der Junge und das Mammut",
+      "place": "Siegsdorf",
+      "tags": [
+        "kinder"
+      ],
+      "tone": "staunend",
+      "poi": {
+        "lat": 47.8211,
+        "lon": 12.6417
+      },
+      "trigger": {
+        "lat": 47.82435,
+        "lon": 12.67583,
+        "bearing_deg": 97,
+        "route_km": 103.36,
+        "checked_on_site": false
+      },
+      "audio_file": "20-mammut.mp3",
+      "text": "Stell dir vor, du bist sechzehn. Es ist Oktober 1975, und du findest in einem Bachbett Knochen. Sehr, sehr große Knochen. Genau das ist Bernard von Bredow hier bei Siegsdorf passiert. Er hat gegraben, und was er ausgegraben hat, war ein Mammut. Kein kleines. Es ist eines der größten Mammutskelette der Welt. Und jetzt kommt das Seltsame: Die Öffentlichkeit hat davon erst zehn Jahre später erfahren. 1985 machte er den Fund bekannt, und plötzlich stand Siegsdorf in allen Zeitungen. Heute hat der Ort gleich zwei Museen wegen dieses einen Tiers. Also: Augen auf am Bach. Man weiß nie, was drin liegt."
+    },
+    {
+      "number": 21,
+      "slug": "rockefeller",
+      "title": "Der falsche Rockefeller",
+      "place": "Siegsdorf",
+      "tags": [
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "spannend",
+      "poi": {
+        "lat": 47.8211,
+        "lon": 12.6417
+      },
+      "trigger": {
+        "lat": 47.82899,
+        "lon": 12.7014,
+        "bearing_deg": 82,
+        "route_km": 105.36,
+        "checked_on_site": false
+      },
+      "audio_file": "21-rockefeller.mp3",
+      "text": "In Siegsdorf wird 1961 ein Junge geboren, Christian Gerhartsreiter. Mit siebzehn geht er nach Amerika. Er will Schauspieler werden. Das wird er auch, nur ohne Bühne. Er nennt sich Chris Chichester, dann Christopher Crowe und schließlich Clark Rockefeller, als gehöre er zur berühmten Milliardärsfamilie. Man glaubt ihm. Er heiratet eine Harvard-Absolventin, Partnerin bei einer großen Unternehmensberatung. Dreizehn Jahre lang weiß sie nicht, wer ihr Mann wirklich ist. Nach der Scheidung entführt er die gemeinsame Tochter und fliegt auf. Dann graben die Ermittler tiefer. 1985 war in Kalifornien der Sohn seiner damaligen Vermieterin verschwunden. Die Leiche lag im Garten. 2013 wird der Mann aus Siegsdorf wegen Mordes verurteilt: 27 Jahre bis lebenslang."
+    },
+    {
+      "number": 22,
+      "slug": "irlmaier",
+      "title": "Der Hellseher vor Gericht",
+      "place": "Siegsdorf und Freilassing",
+      "tags": [
+        "menschen-schicksale"
+      ],
+      "tone": "schmunzelnd",
+      "poi": {
+        "lat": 47.8211,
+        "lon": 12.6417
+      },
+      "trigger": {
+        "lat": 47.82985,
+        "lon": 12.72807,
+        "bearing_deg": 77,
+        "route_km": 107.36,
+        "checked_on_site": false
+      },
+      "audio_file": "22-irlmaier.mp3",
+      "text": "1947 steht in Laufen ein Brunnenbauer vor Gericht. Die Anklage: Gaukelei. Das war in Bayern tatsächlich strafbar, bis 1957. Der Mann heißt Alois Irlmaier, geboren auf einem Hof bei Siegsdorf, wohnhaft in Freilassing. Er sucht mit der Rute nach Wasser. Und er sagt, er könne Dinge sehen. Nach dem Krieg kommen Frauen und Mütter zu ihm und fragen nach ihren vermissten Männern und Söhnen. Ein Pfarrer zeigt ihn an. Vor Gericht sagen zwei Zeugen, sie hätten ihm nie geglaubt. Fünf andere sagen, er habe recht behalten. Das Gericht spricht ihn frei: Gaukelei lasse sich nicht mit der nötigen Sicherheit feststellen. Was das Gericht auch wusste: Irlmaier hatte fünfzehn Vorstrafen. Sieben davon wegen Betrugs."
+    },
+    {
+      "number": 23,
+      "slug": "surberg",
+      "title": "Sechs Tage vor dem Ende",
+      "place": "Traunstein und Surberg",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "poi": {
+        "lat": 47.8619,
+        "lon": 12.7058
+      },
+      "trigger": {
+        "lat": 47.82677,
+        "lon": 12.75295,
+        "bearing_deg": 109,
+        "route_km": 109.36,
+        "checked_on_site": false
+      },
+      "audio_file": "23-surberg.mp3",
+      "text": "Am 2. Mai 1945, der Krieg dauert noch sechs Tage, zieht eine Kolonne durch Traunstein. Es sind jüdische KZ-Häftlinge auf einem Todesmarsch. Am nächsten Tag, dem 3. Mai, ergibt sich Traunstein kampflos. Für die Stadt ist der Krieg vorbei. Am selben Tag werden bei Surberg, nicht weit von hier, 61 dieser Häftlinge erschossen. Die Befreiung war zum Greifen nah. Heute erinnert dort eine Gedenkstätte an sie. Wer auf der Autobahn an Traunstein vorbeifährt, ist nur wenige Minuten davon entfernt."
+    },
+    {
+      "number": 24,
+      "slug": "soleleitung",
+      "title": "Salz bergauf",
+      "place": "Traunstein",
+      "tags": [
+        "technik"
+      ],
+      "tone": "staunend",
+      "poi": {
+        "lat": 47.8717,
+        "lon": 12.6489
+      },
+      "trigger": {
+        "lat": 47.828,
+        "lon": 12.62369,
+        "bearing_deg": 76,
+        "route_km": 99.36,
+        "checked_on_site": false
+      },
+      "audio_file": "24-soleleitung.mp3",
+      "text": "Eine der ältesten Pipelines der Welt transportierte kein Öl. Sie transportierte Salzwasser, und sie lief hier durch die Gegend. Um 1600 hatte Reichenhall ein Problem: Sole gab es genug, aber das Holz zum Sieden ging aus. In Traunstein gab es Holz, das die Traun heranschwemmte. Also beschloss der Herzog, nicht das Holz zum Salz zu bringen, sondern das Salz zum Holz. Hofbaumeister Hanns Reiffenstuel und sein Sohn Simon bauten von 1617 bis 1619 eine Leitung: 31 Kilometer, rund 9.000 hölzerne Rohre. Das Schwierige daran: Es ging bergauf, insgesamt 340 Meter. Sieben Pumpwerke drückten die Sole nach oben, angetrieben von Wasserrädern, manche sieben Meter hoch. Die Leitung lief bis 1958."
+    },
+    {
+      "number": 25,
+      "slug": "stadtbrand",
+      "title": "Die Nacht, in der Traunstein brannte",
+      "place": "Traunstein",
+      "tags": [
+        "katastrophe"
+      ],
+      "tone": "ernst",
+      "poi": {
+        "lat": 47.8717,
+        "lon": 12.6489
+      },
+      "trigger": {
+        "lat": 47.82642,
+        "lon": 12.64958,
+        "bearing_deg": 114,
+        "route_km": 101.36,
+        "checked_on_site": false
+      },
+      "audio_file": "25-stadtbrand.mp3",
+      "text": "In der Nacht vom 25. auf den 26. April 1851 fängt in Traunstein ein Stadel Feuer. Er steht neben einem Pfarrhaus, das gerade gebaut wird. Am Ende sind 90 Häuser niedergebrannt und 30 Nebengebäude dazu, auch das Rathaus. Rund 700 Menschen haben kein Dach mehr über dem Kopf. Schon am Tag darauf steht der König in der Stadt. Maximilian kommt persönlich und lässt mehrere tausend Gulden an Hilfe anweisen. Für Traunstein ist es nicht das erste Mal. 1704, im Spanischen Erbfolgekrieg, hatten Soldaten die Stadt angezündet. Zweimal abgebrannt, zweimal wieder aufgebaut."
+    },
+    {
+      "number": 26,
+      "slug": "inzell",
+      "title": "Am Anfang war ein kalter See",
+      "place": "Inzell",
+      "tags": [
+        "sport"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.763,
+        "lon": 12.751
+      },
+      "trigger": {
+        "lat": 47.82652,
+        "lon": 12.77955,
+        "bearing_deg": 90,
+        "route_km": 111.36,
+        "checked_on_site": false
+      },
+      "audio_file": "26-inzell.mp3",
+      "text": "Warum wurde ausgerechnet ein Dorf in den Chiemgauer Alpen zum Zentrum des deutschen Eisschnelllaufs? Wegen eines Sees. Der Frillensee, fünf Kilometer von Inzell entfernt, friert früh und verlässlich zu. Und er ist gerade groß genug: 270 mal 160 Meter. Da passt eine 400-Meter-Bahn drauf. Ab 1959 liefen die deutschen Eisschnellläufer dort auf Natureis. In Berlin, Hamburg oder Köln gab es damals nur kurze Bahnen. 1965 baute Inzell eine Kunsteisbahn im Ort, 2011 kam eine Halle darüber, für rund 36 Millionen Euro. Sie gilt heute als eine der schnellsten Bahnen der Welt. Angefangen hat alles mit einem kalten See."
+    },
+    {
+      "number": 27,
+      "slug": "predigtstuhlbahn",
+      "title": "Das Seil von 1928",
+      "place": "Bad Reichenhall",
+      "tags": [
+        "technik"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.7135,
+        "lon": 12.8823
+      },
+      "trigger": {
+        "lat": 47.76636,
+        "lon": 12.91425,
+        "bearing_deg": 82,
+        "route_km": 124.47,
+        "checked_on_site": false
+      },
+      "audio_file": "27-predigtstuhlbahn.mp3",
+      "text": "In Bad Reichenhall hängt eine Seilbahn an einem Seil von 1928. Kein Nachbau. Dasselbe Seil. Die Predigtstuhlbahn ist die älteste im Original erhaltene Großkabinenseilbahn der Welt, und sie fährt noch. Ein Hotelier und der Kurdirektor hatten die Idee, um dem Kurort wieder Gäste zu bringen. Gebaut wurde in weniger als einem Jahr. Am 1. Juli 1928 schwebten die ersten Fahrgäste hinauf, 25 pro Kabine und ein Schaffner. Gut 1.100 Höhenmeter in knapp neun Minuten. Und das Seil? Alle zwölf Jahre wird es um sechs Meter versetzt, damit es sich nicht immer an denselben Stellen abnutzt. Die Reserve reicht noch für Jahrzehnte."
+    },
+    {
+      "number": 28,
+      "slug": "mozartkugel",
+      "title": "Wem gehört die Mozartkugel?",
+      "place": "Bad Reichenhall",
+      "tags": [
+        "essen-trinken"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.7307,
+        "lon": 12.8824
+      },
+      "trigger": {
+        "lat": 47.7726,
+        "lon": 12.89052,
+        "bearing_deg": 134,
+        "route_km": 122.47,
+        "checked_on_site": false
+      },
+      "audio_file": "28-mozartkugel.mp3",
+      "text": "Wer hat die Mozartkugel erfunden? Ein Salzburger. Der Konditor Paul Fürst, im Jahr 1890. Er nannte sie Mozart-Bonbon und machte einen Fehler: Er ließ sich den Namen nicht schützen. Bald rollten überall Mozartkugeln. Fürsts Nachfahren zogen vor Gericht und bekamen recht, zumindest ein bisschen. Seit 1996 darf nur ihre Kugel Original Salzburger Mozartkugel heißen. Sie wird bis heute von Hand gemacht, auf ein Holzstäbchen gesteckt und in Schokolade getaucht, knapp drei Millionen Stück im Jahr. Und jetzt die Pointe. Der größte Hersteller der Welt sitzt gar nicht in Salzburg. Er sitzt in Bad Reichenhall, in Bayern. Die Firma Reber macht über 180 Millionen Kugeln im Jahr. Gut sechzigmal so viele wie das Original."
+    },
+    {
+      "number": 29,
+      "slug": "rupertiwinkel",
+      "title": "Mistgabeln und Sensen",
+      "place": "Rupertiwinkel",
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "heiter",
+      "poi": {
+        "lat": 47.8419,
+        "lon": 12.9781
+      },
+      "trigger": {
+        "lat": 47.79579,
+        "lon": 13.00127,
+        "bearing_deg": 60,
+        "route_km": 132.7,
+        "checked_on_site": false
+      },
+      "audio_file": "29-rupertiwinkel.mp3",
+      "text": "Du bist noch in Bayern. Vor gut zweihundert Jahren wärst du hier schon im Salzburger Land gewesen. Die Gegend links der Salzach gehörte bis 1803 den Salzburger Erzbischöfen. Dann kam Napoleon, die Grenzen wurden neu gemischt, und 1816 teilte ein Vertrag das Gebiet: rechts des Flusses Österreich, links Bayern. Nach dem Zweiten Weltkrieg wollte der Salzburger Landeshauptmann das Stück zurückhaben. Die Antwort des bayerischen Ministerpräsidenten Hoegner ist überliefert: Wenn es sein muss, werden unsere bayerischen Bauern ihr Land mit Mistgabeln und Sensen verteidigen. Es musste nicht sein. Die Gegend heißt bis heute Rupertiwinkel, nach dem heiligen Rupert von Salzburg. Und ein Brauch hat die Teilung überlebt: das Aperschnalzen, hüben wie drüben."
+    },
+    {
+      "number": 30,
+      "slug": "untersberg",
+      "title": "Der Kaiser im Berg",
+      "place": "Untersberg",
+      "tags": [
+        "sagen-legenden"
+      ],
+      "tone": "gruselig",
+      "poi": {
+        "lat": 47.7053,
+        "lon": 12.9792
+      },
+      "trigger": {
+        "lat": 47.76855,
+        "lon": 12.95138,
+        "bearing_deg": 88,
+        "route_km": 127.26,
+        "checked_on_site": false
+      },
+      "audio_file": "30-untersberg.mp3",
+      "text": "Der breite Berg rechts vor dir ist der Untersberg. Darin schläft ein Kaiser. So erzählt man es sich seit Jahrhunderten. Karl der Große sitzt tief im Fels, umsorgt von kleinen Gestalten, den Untersberger Mandln. Alle hundert Jahre wacht er auf und schaut nach, ob noch Raben um den Gipfel fliegen. Fliegen sie, schläft er weiter. In einer anderen Fassung ist es Kaiser Barbarossa, und sein Bart wächst um einen runden Tisch. Zweimal ist er schon herum. Schafft er die dritte Runde, ist das Ende der Welt gekommen. Wer in den Berg hineingerät, heißt es, kommt nach kurzer Zeit wieder heraus, und draußen sind Jahre vergangen. Gute Fahrt nach Salzburg. Und falls du Raben siehst: alles in Ordnung."
+    }
+  ]
+}

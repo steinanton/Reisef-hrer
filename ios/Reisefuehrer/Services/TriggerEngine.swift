@@ -1,0 +1,67 @@
+import Foundation
+
+/// Entscheidet, welche Geschichten bei einer neuen Standortmessung starten.
+/// Reine Logik ohne iOS-Abhängigkeiten, damit sie sich testen lässt.
+struct TriggerEngine {
+    /// Wie lange eine gespielte Geschichte gesperrt bleibt (Rückfahrt am selben Tag soll nicht alles wiederholen).
+    var cooldown: TimeInterval = 6 * 3600
+    /// Unter dieser Geschwindigkeit (m/s) gilt die Fahrtrichtung als unzuverlässig.
+    var minSpeedForCourse: Double = 3
+    /// Größte berücksichtigte GPS-Ungenauigkeit in Metern.
+    var maxAccuracyBonus: Double = 100
+
+    private(set) var lastFix: Fix?
+    private(set) var played: [UUID: Date] = [:]   // storyId -> Zeitpunkt
+
+    init(played: [UUID: Date] = [:]) { self.played = played }
+
+    mutating func markPlayed(_ storyId: UUID, at date: Date = .now) { played[storyId] = date }
+    mutating func resetPlayed() { played = [:] }
+
+    func isCoolingDown(_ storyId: UUID, now: Date) -> Bool {
+        guard let t = played[storyId] else { return false }
+        return now.timeIntervalSince(t) < cooldown
+    }
+
+    /// Liefert neu ausgelöste Trigger in Fahrreihenfolge.
+    mutating func update(with fix: Fix, triggers: [StoryTrigger]) -> [StoryTrigger] {
+        defer { lastFix = fix }
+        guard fix.accuracy >= 0, fix.accuracy < 200 else { return [] }
+        let prev = lastFix.flatMap { p -> Fix? in
+            // Nur verbinden, wenn die Lücke plausibel ist (kein Sprung über 5 km oder 5 min).
+            let gap = Geo.distance(p.lat, p.lon, fix.lat, fix.lon)
+            return (gap < 5_000 && fix.timestamp.timeIntervalSince(p.timestamp) < 300) ? p : nil
+        }
+        let heading = effectiveCourse(fix: fix, prev: prev)
+
+        var hits: [(StoryTrigger, Double)] = []
+        for t in triggers where !isCoolingDown(t.storyId, now: fix.timestamp) {
+            let reach = Double(t.radiusM) + min(fix.accuracy, maxAccuracyBonus)
+            let d: Double
+            if let p = prev {
+                d = Geo.distanceToSegment(pLat: t.lat, pLon: t.lon, aLat: p.lat, aLon: p.lon, bLat: fix.lat, bLon: fix.lon)
+            } else {
+                d = Geo.distance(fix.lat, fix.lon, t.lat, t.lon)
+            }
+            guard d <= reach else { continue }
+            if let b = t.bearingDeg {
+                guard let h = heading, Geo.angleDiff(h, Double(b)) <= Double(t.bearingToleranceDeg) else { continue }
+            }
+            hits.append((t, t.routeKm ?? d))
+        }
+        let result = hits.sorted { $0.1 < $1.1 }.map(\.0)
+        // Je Geschichte nur einmal, auch wenn sie mehrere Trigger hat.
+        var seen = Set<UUID>()
+        let unique = result.filter { seen.insert($0.storyId).inserted }
+        for t in unique { played[t.storyId] = fix.timestamp }
+        return unique
+    }
+
+    private func effectiveCourse(fix: Fix, prev: Fix?) -> Double? {
+        if fix.course >= 0, fix.speed >= minSpeedForCourse { return fix.course }
+        if let p = prev, Geo.distance(p.lat, p.lon, fix.lat, fix.lon) > 30 {
+            return Geo.bearing(p.lat, p.lon, fix.lat, fix.lon)
+        }
+        return nil
+    }
+}

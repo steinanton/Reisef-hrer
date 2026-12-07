@@ -1,0 +1,61 @@
+name: Reisefuehrer
+options:
+  bundleIdPrefix: de.steinberger
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Reisefuehrer:
+    type: application
+    platform: iOS
+    sources:
+      - path: Reisefuehrer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer
+        PRODUCT_NAME: Reiseführer
+        PRODUCT_MODULE_NAME: Reisefuehrer
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Reisefuehrer/Resources/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+    info:
+      path: Reisefuehrer/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Reiseführer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, audio]
+        NSLocationWhenInUseUsageDescription: "Der Reiseführer erzählt dir Geschichten zu den Orten, an denen du gerade vorbeifährst. Dafür braucht er deinen Standort."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Damit die Geschichten auch bei gesperrtem Bildschirm oder neben der Navigation starten, braucht der Reiseführer deinen Standort im Hintergrund."
+        SupabaseURL: $(SUPABASE_URL)
+        SupabasePublishableKey: $(SUPABASE_PUBLISHABLE_KEY)
+  ReisefuehrerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ReisefuehrerTests]
+    dependencies:
+      - target: Reisefuehrer
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer.tests
+schemes:
+  Reisefuehrer:
+    build:
+      targets:
+        Reisefuehrer: all
+        ReisefuehrerTests: [test]
+    test:
+      targets: [ReisefuehrerTests]

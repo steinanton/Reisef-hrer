@@ -1,0 +1,10 @@
+.DS_Store
+.env
+*.env
+ios/Config/Local.xcconfig
+ios/*.xcodeproj/
+ios/build/
+DerivedData/
+xcuserdata/
+supabase/.temp/
+supabase/.branches/

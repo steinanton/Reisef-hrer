@@ -1,0 +1,186 @@
+import Foundation
+import AVFoundation
+import MediaPlayer
+
+/// Spielt Geschichten nacheinander ab. Andere Audioquellen (Musik, Navigation)
+/// werden leiser gestellt statt gestoppt und laufen danach normal weiter.
+@MainActor
+final class StoryPlayer: NSObject, ObservableObject {
+    struct Item: Identifiable, Equatable {
+        let trigger: StoryTrigger
+        let file: URL
+        let queuedAt: Date
+        var id: UUID { trigger.storyId }
+    }
+
+    @Published private(set) var current: Item?
+    @Published private(set) var queue: [Item] = []
+    @Published private(set) var isPaused = false
+    @Published private(set) var progress: Double = 0
+
+    /// Geschichten, die länger als das in der Warteschlange stehen, passen nicht mehr zum Ort.
+    var maxQueueAge: TimeInterval = 4 * 60
+    var onFinished: ((StoryTrigger) -> Void)?
+
+    private var player: AVAudioPlayer?
+    private var timer: Timer?
+    private let session = AVAudioSession.sharedInstance()
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(handleInterruption(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: session)
+        setupRemoteCommands()
+    }
+
+    var isActive: Bool { current != nil }
+
+    func enqueue(_ trigger: StoryTrigger, file: URL) {
+        guard current?.id != trigger.storyId, !queue.contains(where: { $0.id == trigger.storyId }) else { return }
+        queue.append(Item(trigger: trigger, file: file, queuedAt: .now))
+        if current == nil { playNext() }
+    }
+
+    func skip() {
+        player?.stop()
+        finishCurrent(completed: false)
+    }
+
+    func togglePause() {
+        guard let player else { return }
+        if player.isPlaying { player.pause(); isPaused = true } else { player.play(); isPaused = false }
+        updateNowPlaying()
+    }
+
+    func stopAll() {
+        queue.removeAll()
+        player?.stop()
+        player = nil
+        current = nil
+        deactivateSession()
+        updateNowPlaying()
+    }
+
+    // MARK: - Ablauf
+
+    private func playNext() {
+        queue.removeAll { Date.now.timeIntervalSince($0.queuedAt) > maxQueueAge }
+        guard !queue.isEmpty else {
+            current = nil
+            deactivateSession()
+            updateNowPlaying()
+            return
+        }
+        let item = queue.removeFirst()
+        do {
+            try activateSession()
+            let p = try AVAudioPlayer(contentsOf: item.file)
+            p.delegate = self
+            p.prepareToPlay()
+            player = p
+            current = item
+            isPaused = false
+            p.play()
+            startProgressTimer()
+            updateNowPlaying()
+        } catch {
+            print("Abspielen fehlgeschlagen: \(error)")
+            current = nil
+            playNext()
+        }
+    }
+
+    private func finishCurrent(completed: Bool) {
+        timer?.invalidate()
+        if let t = current?.trigger { onFinished?(t) }
+        player = nil
+        progress = 0
+        current = nil
+        playNext()
+    }
+
+    // MARK: - Audio-Session
+
+    private func activateSession() throws {
+        // .spokenAudio + duckOthers: Musik wird leiser; Podcasts/Hörbücher pausieren.
+        // Navigationsansagen anderer Apps ducken uns ihrerseits.
+        try session.setCategory(.playback, mode: .spokenAudio,
+                                options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try session.setActive(true)
+    }
+
+    private func deactivateSession() {
+        // Andere Apps wieder auf volle Lautstärke bringen.
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    @objc private func handleInterruption(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        Task { @MainActor in
+            switch type {
+            case .began:
+                isPaused = true
+            case .ended:
+                let opts = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init) ?? []
+                if opts.contains(.shouldResume), let player {
+                    try? activateSession()
+                    player.play()
+                    isPaused = false
+                }
+            @unknown default: break
+            }
+            updateNowPlaying()
+        }
+    }
+
+    private func startProgressTimer() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, let p = self.player, p.duration > 0 else { return }
+                self.progress = p.currentTime / p.duration
+            }
+        }
+    }
+
+    // MARK: - Sperrbildschirm, Lenkradtasten, später CarPlay
+
+    private func setupRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        c.nextTrackCommand.isEnabled = true
+        c.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.skip() }; return .success
+        }
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.togglePause() }; return .success
+        }
+        c.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in if self?.isPaused == false { self?.togglePause() } }; return .success
+        }
+        c.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor in if self?.isPaused == true { self?.togglePause() } }; return .success
+        }
+    }
+
+    private func updateNowPlaying() {
+        guard let item = current, let p = player else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: item.trigger.title,
+            MPMediaItemPropertyArtist: item.trigger.placeName,
+            MPMediaItemPropertyAlbumTitle: "Reiseführer",
+            MPMediaItemPropertyPlaybackDuration: p.duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: p.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: p.isPlaying ? 1.0 : 0.0,
+        ]
+    }
+}
+
+extension StoryPlayer: AVAudioPlayerDelegate {
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.finishCurrent(completed: flag) }
+    }
+}
