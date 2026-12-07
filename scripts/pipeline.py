@@ -88,9 +88,8 @@ def main():
     elif args.cmd == "voice":
         show(call({"mode": "voice", "candidate_ids": args.ids}))
     elif args.cmd == "route":
-        ns = {"g": "http://www.topografix.com/GPX/1/1"}
-        pts = [(float(p.get("lat")), float(p.get("lon"))) for p in ET.parse(args.gpx).getroot().iterfind(".//g:trkpt", ns)]
-        pts += [(float(p.get("lat")), float(p.get("lon"))) for p in ET.parse(args.gpx).getroot().iterfind(".//g:wpt", ns)] if not pts else []
+        pts = [(float(e.get("lat")), float(e.get("lon"))) for e in ET.parse(args.gpx).getroot().iter()
+               if e.tag.split("}")[-1] in ("wpt", "trkpt")]
         acc, last = 0.0, None
         for k in range(1, len(pts)):
             acc += dist(pts[k - 1], pts[k])

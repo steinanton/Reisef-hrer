@@ -49,15 +49,19 @@ def route_dist(p, line):
 
 
 def gpx(name, line):
-    # Ein Punkt alle ~200 m, 1 s Abstand: Xcode spielt das als zügige Fahrt ab.
+    # Zeitstempel wie bei echter Fahrt (~120 km/h), damit Xcode realistisch abspielt.
+    from datetime import datetime, timedelta, timezone
     pts, acc = [line[0]], 0.0
     for i in range(1, len(line)):
         acc += dist_m(line[i - 1], line[i])
-        if acc >= 200:
+        if acc >= 150:
             pts.append(line[i]); acc = 0.0
-    body = "\n".join(f'  <wpt lat="{la:.6f}" lon="{lo:.6f}"><time>2026-01-01T00:{(k // 60) % 60:02d}:{k % 60:02d}Z</time></wpt>'
-                     for k, (la, lo) in enumerate(pts))
-    return f'<?xml version="1.0"?>\n<gpx version="1.1" creator="Reisefuehrer" xmlns="http://www.topografix.com/GPX/1/1">\n{body}\n</gpx>\n'
+    tm, out = datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc), []
+    for k, p in enumerate(pts):
+        if k:
+            tm += timedelta(seconds=dist_m(pts[k - 1], p) / 33.0)
+        out.append(f'  <wpt lat="{p[0]:.6f}" lon="{p[1]:.6f}"><time>{tm.strftime("%Y-%m-%dT%H:%M:%SZ")}</time></wpt>')
+    return '<?xml version="1.0"?>\n<gpx version="1.1" creator="reisefuehrer">\n' + "\n".join(out) + "\n</gpx>\n"
 
 
 def main(path):
