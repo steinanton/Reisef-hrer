@@ -17,6 +17,8 @@ final class TripController: ObservableObject {
     @Published private(set) var statusText = "Bereit"
     @Published private(set) var errorText: String?
     @Published private(set) var playedStoryIds: Set<UUID> = []
+    /// Was die Geschichten-Pipeline gerade macht (nil = aus).
+    @Published private(set) var pipelineText: String?
 
     let location = LocationService()
     let player = StoryPlayer()
@@ -27,6 +29,8 @@ final class TripController: ObservableObject {
     private var engine: TriggerEngine
     private var loadedCenter: (lat: Double, lon: Double)?
     private var isLoading = false
+    private var pipelineBusy = false
+    private var lastPipelineCall: (lat: Double, lon: Double, at: Date)?
     private var bag = Set<AnyCancellable>()
 
     /// Wie weit um den Standort Geschichten geladen werden, und ab welcher Strecke neu geladen wird.
@@ -117,6 +121,7 @@ final class TripController: ObservableObject {
         lastFix = fix
         if mode == .driving { statusText = fix.speed > 1 ? String(format: "%.0f km/h", fix.speed * 3.6) : "Standort ok" }
         Task { await reload(lat: fix.lat, lon: fix.lon) }
+        if mode == .driving { Task { await askPipeline(fix) } }
 
         let fired = engine.update(with: fix, triggers: triggers)
         guard !fired.isEmpty else { return }
@@ -148,6 +153,37 @@ final class TripController: ObservableObject {
             Task { await prefetch(list) }   // im Hintergrund, Start wartet nicht darauf
         } catch {
             errorText = "Geschichten nicht geladen: \(error.localizedDescription)"
+        }
+    }
+
+    /// Server erzeugt Geschichten für die Strecke voraus (alle ~3 km bzw. 2 Minuten, nie parallel).
+    private func askPipeline(_ fix: Fix) async {
+        guard let api, !api.pipelineToken.isEmpty, !pipelineBusy, fix.accuracy >= 0, fix.accuracy < 100 else { return }
+        let moving = fix.speed >= 4
+        if let last = lastPipelineCall {
+            let moved = Geo.distance(last.lat, last.lon, fix.lat, fix.lon)
+            let age = fix.timestamp.timeIntervalSince(last.at)
+            let due = moving ? (moved >= 3_000 || (age >= 120 && moved >= 500)) : (moved >= 1_000 || age >= 600)
+            guard due else { return }
+        }
+        pipelineBusy = true
+        lastPipelineCall = (fix.lat, fix.lon, fix.timestamp)
+        defer { pipelineBusy = false }
+        if pipelineText == nil { pipelineText = "Suche Geschichten voraus …" }
+        do {
+            let r = try await api.generateAhead(
+                lat: fix.lat, lon: fix.lon,
+                course: moving && fix.course >= 0 ? fix.course : nil,
+                speedKmh: fix.speed >= 0 ? fix.speed * 3.6 : nil)
+            let n = r.newStories ?? 0
+            if n > 0 {
+                pipelineText = n == 1 ? "1 neue Geschichte voraus" : "\(n) neue Geschichten voraus"
+                await reload(lat: fix.lat, lon: fix.lon, force: true)
+            } else {
+                pipelineText = (r.waiting ?? 0) > 0 ? "Schreibe weitere Geschichten …" : "Nichts Neues voraus"
+            }
+        } catch {
+            pipelineText = "Pipeline: \(error.localizedDescription)"
         }
     }
 

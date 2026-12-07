@@ -41,6 +41,7 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: "Damit die Geschichten auch bei gesperrtem Bildschirm oder neben der Navigation starten, braucht der Reiseführer deinen Standort im Hintergrund."
         SupabaseURL: $(SUPABASE_URL)
         SupabasePublishableKey: $(SUPABASE_PUBLISHABLE_KEY)
+        PipelineToken: $(PIPELINE_TOKEN)
   ReisefuehrerTests:
     type: bundle.unit-test
     platform: iOS

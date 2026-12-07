@@ -3,6 +3,7 @@
 SUPABASE_URL = https:/$()/xrhuxvfkikynaawvjoij.supabase.co
 SUPABASE_PUBLISHABLE_KEY =
 DEVELOPMENT_TEAM =
+PIPELINE_TOKEN =
 
 // Lokale Werte (Apple-Team-ID, Key) stehen in Local.xcconfig, die nicht eingecheckt wird.
 #include? "Local.xcconfig"

@@ -36,6 +36,9 @@ struct ContentView: View {
                 VStack(alignment: .leading) {
                     Text(trip.statusText).font(.headline)
                     Text(permissionText).font(.caption).foregroundStyle(.secondary)
+                    if let p = trip.pipelineText {
+                        Label(p, systemImage: "sparkles").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             HStack {

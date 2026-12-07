@@ -1,3 +1,5 @@
 // Kopieren nach Local.xcconfig und ausfüllen (wird nicht eingecheckt).
 SUPABASE_PUBLISHABLE_KEY = sb_publishable_...
 DEVELOPMENT_TEAM = ABCDE12345
+// Wird von scripts/setup_pipeline.sh eingetragen (gleicher Wert wie das Supabase-Secret PIPELINE_TOKEN).
+PIPELINE_TOKEN = 
