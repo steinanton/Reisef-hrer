@@ -21,7 +21,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer
-        PRODUCT_NAME: Reiseführer
+        PRODUCT_NAME: Reisefuehrer
         PRODUCT_MODULE_NAME: Reisefuehrer
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
