@@ -42,6 +42,7 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showPlayer) { NowPlayingView().environmentObject(trip) }
             .fullScreenCover(isPresented: $showMap) { StoryMapView().environmentObject(trip) }
+            .task { await trip.loadInitial() }
             .onChange(of: trip.lastFix) { _, fix in
                 guard follow, let fix else { return }
                 withAnimation(.easeInOut(duration: 0.8)) {

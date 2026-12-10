@@ -146,6 +146,15 @@ final class TripController: ObservableObject {
         }
     }
 
+    /// Beim Öffnen der App schon Geschichten zeigen: um den letzten Standort, sonst entlang der A8.
+    func loadInitial() async {
+        guard triggers.isEmpty else { return }
+        if let l = location.lastLocation {
+            await reload(lat: l.coordinate.latitude, lon: l.coordinate.longitude, force: true)
+        }
+        if triggers.isEmpty { await reload(lat: 47.85, lon: 12.3, force: true) }
+    }
+
     // MARK: - Interessen und Bewertung
 
     func setTopic(_ topic: Topic, enabled: Bool) {
