@@ -2,6 +2,7 @@ import Foundation
 import CoreLocation
 import Combine
 import AVFoundation
+import os
 
 /// Zentrale Steuerung einer Fahrt: Standort -> Auslöse-Logik -> Audio.
 /// Bewusst unabhängig von der Oberfläche, damit iPhone-UI und später CarPlay
@@ -78,8 +79,20 @@ final class TripController: ObservableObject {
         return a
     }
 
+    /// Welche Reihe gerade läuft (alle, nur Drittes Reich, ohne Drittes Reich).
+    @Published var series = Series(rawValue: UserDefaults.standard.string(forKey: "series") ?? "") ?? .all {
+        didSet {
+            UserDefaults.standard.set(series.rawValue, forKey: "series")
+        }
+    }
+
+    /// Wird diese Geschichte unterwegs automatisch erzählt? (Themen, Bewertung, Reihe)
+    func allows(_ t: StoryTrigger) -> Bool { profile.allows(t) && series.includes(t) }
+
     /// Geschichten, die zum Interessenprofil passen (nur diese starten automatisch).
-    var wantedTriggers: [StoryTrigger] { triggers.filter(profile.allows) }
+    var wantedTriggers: [StoryTrigger] { triggers.filter(allows) }
+
+    static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "fahrt")
 
     // MARK: - Steuerung
 
@@ -225,7 +238,7 @@ final class TripController: ObservableObject {
         }
         if triggers.isEmpty { await reload(lat: f.lat, lon: f.lon, force: true) }
         let ranked = triggers
-            .filter { profile.allows($0) && !playedStoryIds.contains($0.storyId) && $0.storyId != player.current?.trigger.storyId }
+            .filter { allows($0) && !playedStoryIds.contains($0.storyId) && $0.storyId != player.current?.trigger.storyId }
             .map { t -> (StoryTrigger, Double) in
                 let km = Geo.distance(f.lat, f.lon, t.lat, t.lon) / 1000
                 return (t, km - 3 * profile.affinity(t))
@@ -272,6 +285,9 @@ final class TripController: ObservableObject {
 
         let fired = engine.update(with: fix, triggers: wantedTriggers)
         guard !fired.isEmpty else { return }
+        for t in fired {
+            Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
+        }
         playedStoryIds.formUnion(fired.map(\.storyId))
         if mode == .driving { persistPlayed() }
         for t in fired {
@@ -294,6 +310,7 @@ final class TripController: ObservableObject {
         do {
             let list = try await api.triggersNear(lat: lat, lon: lon, radiusM: loadRadius)
             triggers = list
+            Self.log.notice("GELADEN: \(list.count, privacy: .public) Geschichten um \(lat, privacy: .public),\(lon, privacy: .public)")
             loadedCenter = (lat, lon)
             errorText = nil
             if let data = try? JSONEncoder().encode(list) { try? data.write(to: Self.triggersFile) }

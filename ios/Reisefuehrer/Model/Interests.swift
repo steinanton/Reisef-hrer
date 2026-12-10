@@ -92,3 +92,25 @@ enum DeviceID {
         return id
     }
 }
+
+/// Geschichten-Reihen: die Reihe „Drittes Reich und Zweiter Weltkrieg“ (Slugs mit „-ns-“)
+/// lässt sich einzeln hören oder ausblenden. Beide Reihen nutzen dieselben Themen.
+enum Series: String, CaseIterable, Identifiable {
+    case all, onlyNS, withoutNS
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .all: "Alle"
+        case .onlyNS: "Nur Drittes Reich"
+        case .withoutNS: "Ohne Drittes Reich"
+        }
+    }
+    static func isNS(_ t: StoryTrigger) -> Bool { t.storySlug.contains("-ns-") }
+    func includes(_ t: StoryTrigger) -> Bool {
+        switch self {
+        case .all: true
+        case .onlyNS: Self.isNS(t)
+        case .withoutNS: !Self.isNS(t)
+        }
+    }
+}

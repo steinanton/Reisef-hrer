@@ -29,7 +29,7 @@ struct StoryDetailView: View {
                         .buttonStyle(.borderedProminent).controlSize(.large)
                         VoteButtons(trigger: trigger, size: 44)
                     }
-                    if !trip.profile.allows(trigger) {
+                    if !trip.allows(trigger) {
                         Label("Wird unterwegs nicht automatisch erzählt (Thema abgewählt oder Daumen runter).",
                               systemImage: "speaker.slash")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -108,7 +108,7 @@ struct StoryListView: View {
             StoryBadge(trigger: t, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.title).font(.body.weight(.medium)).lineLimit(2)
-                    .foregroundStyle(trip.profile.allows(t) ? .primary : .secondary)
+                    .foregroundStyle(trip.allows(t) ? .primary : .secondary)
                 Text(t.placeName).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

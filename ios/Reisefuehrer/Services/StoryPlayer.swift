@@ -119,6 +119,8 @@ final class StoryPlayer: NSObject, ObservableObject {
             let p = try AVAudioPlayer(contentsOf: item.file)
             p.delegate = self
             p.prepareToPlay()
+            // Für automatische Tests im Simulator: -muteAudio YES
+            if UserDefaults.standard.bool(forKey: "muteAudio") { p.volume = 0 }
             player = p
             current = item
             isPaused = false

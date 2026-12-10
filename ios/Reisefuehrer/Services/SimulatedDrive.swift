@@ -19,7 +19,9 @@ final class SimulatedDrive {
 
     /// Baut eine Strecke: je Auslösepunkt 600 m davor, der Punkt selbst, 300 m danach.
     func start(triggers: [StoryTrigger]) {
-        let ordered = triggers.sorted { ($0.routeKm ?? 0) < ($1.routeKm ?? 0) }
+        // Geschichten aus der Pipeline haben keinen Streckenkilometer: dann Luftlinie ab München.
+        func km(_ t: StoryTrigger) -> Double { t.routeKm ?? Geo.distance(48.0888, 11.6164, t.lat, t.lon) / 1000 }
+        let ordered = triggers.sorted { km($0) < km($1) }
         path = ordered.flatMap { t -> [(lat: Double, lon: Double)] in
             let b = Double(t.bearingDeg ?? 90)
             return [Geo.offset(t.lat, t.lon, bearing: b + 180, meters: 600), (t.lat, t.lon),

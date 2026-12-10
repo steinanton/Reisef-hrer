@@ -42,7 +42,11 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showPlayer) { NowPlayingView().environmentObject(trip) }
             .fullScreenCover(isPresented: $showMap) { StoryMapView().environmentObject(trip) }
-            .task { await trip.loadInitial() }
+            .task {
+                await trip.loadInitial()
+                // Für automatische Tests im Simulator: -autostartDrive YES
+                if UserDefaults.standard.bool(forKey: "autostartDrive"), trip.mode == .idle { trip.startDriving() }
+            }
             .onChange(of: trip.lastFix) { _, fix in
                 guard follow, let fix else { return }
                 withAnimation(.easeInOut(duration: 0.8)) {
@@ -108,6 +112,10 @@ struct HomeView: View {
                 }
             }
             Text(subline).font(.subheadline).foregroundStyle(.secondary)
+            if trip.series != .all {
+                Label("Reihe: \(trip.series.label)", systemImage: "line.3.horizontal.decrease.circle")
+                    .font(.footnote.weight(.medium)).foregroundStyle(Theme.warm)
+            }
             if let p = trip.pipelineText {
                 Label(p, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.accent)
             }
@@ -168,7 +176,7 @@ struct HomeView: View {
     // MARK: - Geschichten
 
     private var nextStories: [(trigger: StoryTrigger, distance: Double)] {
-        trip.upcoming.filter { trip.profile.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }
+        trip.upcoming.filter { trip.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }
     }
 
     @ViewBuilder private var upNext: some View {
@@ -281,7 +289,7 @@ struct StoryMap: View {
                     StoryPin(trigger: t,
                              played: trip.playedStoryIds.contains(t.storyId),
                              playing: trip.player.current?.trigger.storyId == t.storyId,
-                             wanted: trip.profile.allows(t))
+                             wanted: trip.allows(t))
                         .onTapGesture { selected = t }
                 }
                 .annotationTitles(.hidden)
