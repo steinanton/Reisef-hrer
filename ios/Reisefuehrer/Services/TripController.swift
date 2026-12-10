@@ -149,6 +149,7 @@ final class TripController: ObservableObject {
 
     /// Beim Öffnen der App schon Geschichten zeigen: um den letzten Standort, sonst entlang der A8.
     func loadInitial() async {
+        location.requestOnce()
         guard triggers.isEmpty else { return }
         if let l = location.lastLocation {
             await reload(lat: l.coordinate.latitude, lon: l.coordinate.longitude, force: true)
@@ -357,7 +358,7 @@ final class TripController: ObservableObject {
 
     /// Nächste Geschichte vor dem Fahrzeug (Luftlinie).
     var upcoming: [(trigger: StoryTrigger, distance: Double)] {
-        guard let f = lastFix else { return triggers.map { ($0, .infinity) } }
+        guard let f = currentPosition else { return triggers.map { ($0, .infinity) } }
         return triggers
             .map { ($0, Geo.distance(f.lat, f.lon, $0.lat, $0.lon)) }
             .sorted { $0.1 < $1.1 }

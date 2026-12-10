@@ -31,6 +31,16 @@ final class LocationService: NSObject, ObservableObject {
         }
     }
 
+    /// Einmal den Standort holen, ohne Fahrt (für Entfernungen und die Karte beim Öffnen).
+    /// Löst keine Geschichten aus, weil `onFix` nur während einer Fahrt aufgerufen wird.
+    func requestOnce() {
+        if lastLocation == nil, let l = manager.location { lastLocation = l }
+        switch manager.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse: manager.requestLocation()
+        default: break
+        }
+    }
+
     func start() {
         requestPermission()
         // Hält die Standortabfrage im Hintergrund am Leben (blaue Anzeige in der Statusleiste).
@@ -53,14 +63,17 @@ final class LocationService: NSObject, ObservableObject {
 extension LocationService: CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
-        Task { @MainActor in self.authorization = status }
+        Task { @MainActor in
+            self.authorization = status
+            if !self.isRunning { self.requestOnce() }
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         Task { @MainActor in
             for l in locations {
                 self.lastLocation = l
-                self.onFix?(Fix(l))
+                if self.isRunning { self.onFix?(Fix(l)) }
             }
         }
     }
