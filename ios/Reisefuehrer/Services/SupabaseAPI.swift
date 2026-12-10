@@ -109,6 +109,25 @@ struct SupabaseAPI {
         return (text, r?.audioB64.flatMap { Data(base64Encoded: $0) })
     }
 
+    struct StoryDetails: Decodable {
+        let body: String
+        let sourceUrl: String?
+        enum CodingKeys: String, CodingKey { case body, sourceUrl = "source_url" }
+    }
+
+    /// Volltext einer Geschichte (zum Mitlesen) und Quelle.
+    func storyDetails(id: UUID) async throws -> StoryDetails {
+        var c = URLComponents(url: baseURL.appending(path: "rest/v1/stories"), resolvingAgainstBaseURL: false)!
+        c.queryItems = [URLQueryItem(name: "id", value: "eq.\(id.uuidString)"),
+                        URLQueryItem(name: "select", value: "body,source_url")]
+        var req = URLRequest(url: c.url!)
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        if key.hasPrefix("eyJ") { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        let (data, _) = try await URLSession.shared.data(for: req)
+        guard let d = try JSONDecoder().decode([StoryDetails].self, from: data).first else { throw URLError(.fileDoesNotExist) }
+        return d
+    }
+
     func publicAudioURL(path: String) -> URL {
         baseURL.appending(path: "storage/v1/object/public/audio/\(path)")
     }

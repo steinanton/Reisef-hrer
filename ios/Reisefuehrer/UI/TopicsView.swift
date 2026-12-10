@@ -1,40 +1,77 @@
 import SwiftUI
 
-/// Themenwahl: was automatisch erzählt wird. Darunter, was die App aus deinen Bewertungen gelernt hat.
+/// Themenwahl als Kacheln: was unterwegs automatisch erzählt wird, und was die App gelernt hat.
 struct TopicsView: View {
     @EnvironmentObject var trip: TripController
     @Environment(\.dismiss) private var dismiss
 
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ForEach(Topic.allCases) { topic in
-                        Toggle(isOn: Binding(
-                            get: { !trip.profile.disabled.contains(topic.rawValue) },
-                            set: { trip.setTopic(topic, enabled: $0) }
-                        )) {
-                            HStack {
-                                Label(topic.label, systemImage: topic.symbol)
-                                Spacer()
-                                learned(topic)
-                            }
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Tippe an, was dich interessiert. Abgewählte Themen erzähle ich unterwegs nicht von selbst.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(Topic.allCases) { tile($0) }
                     }
-                } footer: {
-                    Text("Abgewählte Themen werden unterwegs nicht automatisch erzählt. Mit Daumen hoch und runter lernt die App, was dir gefällt; das bestimmt, was „Was ist hier?“ zuerst erzählt.")
+                    HStack {
+                        Button("Alle an") { Topic.allCases.forEach { trip.setTopic($0, enabled: true) } }
+                        Spacer()
+                        Button("Alle aus") { Topic.allCases.forEach { trip.setTopic($0, enabled: false) } }
+                    }
+                    .font(.subheadline.weight(.medium))
+                    Label("Mit Daumen hoch und runter lerne ich mit. Die Pfeile zeigen, was ich gelernt habe; das bestimmt, was „Was ist hier?“ zuerst erzählt.",
+                          systemImage: "hand.thumbsup")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .card(padding: 12)
                 }
+                .padding()
             }
-            .navigationTitle("Themen")
+            .background(Theme.paper)
+            .navigationTitle("Deine Themen")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
         }
     }
 
-    @ViewBuilder private func learned(_ topic: Topic) -> some View {
+    private func tile(_ topic: Topic) -> some View {
+        let on = !trip.profile.disabled.contains(topic.rawValue)
+        let color = Theme.color(for: topic)
         let w = trip.profile.weights[topic.rawValue] ?? 0
-        if w != 0 {
-            Text(w > 0 ? String(repeating: "▲", count: w) : String(repeating: "▼", count: -w))
-                .font(.caption2).foregroundStyle(w > 0 ? .green : .orange)
+        return Button {
+            withAnimation(.snappy) { trip.setTopic(topic, enabled: !on) }
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: topic.symbol)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(on ? .white : color)
+                        .frame(width: 40, height: 40)
+                        .background(on ? AnyShapeStyle(color.gradient) : AnyShapeStyle(color.opacity(0.12)),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Spacer()
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                        .font(.title3).foregroundStyle(on ? color : Color.secondary.opacity(0.5))
+                }
+                Text(topic.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                if w != 0 {
+                    Text(w > 0 ? String(repeating: "▲", count: w) : String(repeating: "▼", count: -w))
+                        .font(.caption2).foregroundStyle(w > 0 ? .green : .orange)
+                } else {
+                    Text(" ").font(.caption2)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(on ? color.opacity(0.6) : .clear, lineWidth: 2))
+            .opacity(on ? 1 : 0.7)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(topic.label)
+        .accessibilityValue(on ? "an" : "aus")
     }
 }

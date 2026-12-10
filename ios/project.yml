@@ -23,6 +23,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer
         PRODUCT_NAME: Reisefuehrer
         PRODUCT_MODULE_NAME: Reisefuehrer
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Reisefuehrer/Resources/Info.plist

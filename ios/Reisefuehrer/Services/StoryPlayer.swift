@@ -17,6 +17,8 @@ final class StoryPlayer: NSObject, ObservableObject {
     @Published private(set) var queue: [Item] = []
     @Published private(set) var isPaused = false
     @Published private(set) var progress: Double = 0
+    @Published private(set) var elapsed: TimeInterval = 0
+    @Published private(set) var duration: TimeInterval = 0
 
     /// Geschichten, die länger als das in der Warteschlange stehen, passen nicht mehr zum Ort.
     var maxQueueAge: TimeInterval = 4 * 60
@@ -69,6 +71,15 @@ final class StoryPlayer: NSObject, ObservableObject {
         try? activateSession()
         player.play()
         isPaused = false
+        updateNowPlaying()
+    }
+
+    /// Um einige Sekunden zurück- oder vorspulen.
+    func seek(by seconds: TimeInterval) {
+        guard let p = player else { return }
+        p.currentTime = max(0, min(p.duration - 0.5, p.currentTime + seconds))
+        elapsed = p.currentTime
+        progress = p.duration > 0 ? p.currentTime / p.duration : 0
         updateNowPlaying()
     }
 
@@ -172,6 +183,8 @@ final class StoryPlayer: NSObject, ObservableObject {
             Task { @MainActor in
                 guard let self, let p = self.player, p.duration > 0 else { return }
                 self.progress = p.currentTime / p.duration
+                self.elapsed = p.currentTime
+                self.duration = p.duration
             }
         }
     }

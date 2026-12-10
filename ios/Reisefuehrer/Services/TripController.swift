@@ -133,6 +133,19 @@ final class TripController: ObservableObject {
         }
     }
 
+    /// Sofort erzählen (aus Karte, Liste oder „Noch einmal hören“): unterbricht die laufende Geschichte.
+    func listenNow(_ trigger: StoryTrigger) async {
+        do {
+            let file = try await audioFile(for: trigger)
+            engine.markPlayed(trigger.storyId, at: .now)
+            playedStoryIds.insert(trigger.storyId)
+            if mode != .simulating { persistPlayed() }
+            player.playNow(trigger, file: file)
+        } catch {
+            errorText = "Audio nicht geladen: \(error.localizedDescription)"
+        }
+    }
+
     // MARK: - Interessen und Bewertung
 
     func setTopic(_ topic: Topic, enabled: Bool) {
@@ -151,6 +164,23 @@ final class TripController: ObservableObject {
         guard let api else { return }
         Task { try? await api.submitFeedback(storyId: t.storyId, vote: v) }
     }
+
+    private var detailsCache: [UUID: SupabaseAPI.StoryDetails] = [:]
+
+    /// Text zum Mitlesen (einmal geladen, dann im Speicher).
+    func details(for t: StoryTrigger) async -> SupabaseAPI.StoryDetails? {
+        if let d = detailsCache[t.storyId] { return d }
+        guard let api, let d = try? await api.storyDetails(id: t.storyId) else { return nil }
+        detailsCache[t.storyId] = d
+        return d
+    }
+
+    var hasSeenOnboarding: Bool {
+        get { UserDefaults.standard.bool(forKey: "onboardingDone") }
+        set { UserDefaults.standard.set(newValue, forKey: "onboardingDone"); objectWillChange.send() }
+    }
+
+    func requestLocationPermission() { location.requestPermission() }
 
     func myVote(for t: StoryTrigger) -> Int { profile.votes[t.storyId] ?? 0 }
 
