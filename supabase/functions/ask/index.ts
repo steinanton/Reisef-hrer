@@ -1,0 +1,131 @@
+// Edge Function „ask“: Sprachchat während der Fahrt.
+// Die App schickt die (auf dem iPhone erkannte) Frage, die gerade laufende bzw. letzte Geschichte
+// und den Standort. Claude antwortet kurz und gesprochen, ElevenLabs vertont die Antwort (schnelles Modell).
+//
+// Anfrage:  { question, story_id?, lat?, lon?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
+// Antwort:  { answer, audio_b64?, ms }
+// Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Tageslimit über LLM_CALLS_PER_DAY.
+
+import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { TTS_VOICE } from "../_shared/tts.ts";
+
+const CHAT_MODEL = Deno.env.get("CHAT_MODEL") ?? "claude-opus-5-5";
+const CHAT_TTS_MODEL = Deno.env.get("CHAT_TTS_MODEL") ?? "eleven_flash_v2_5";
+const LLM_CALLS_PER_DAY = Number(Deno.env.get("LLM_CALLS_PER_DAY") ?? 200);
+const TTS_CHARS_PER_DAY = Number(Deno.env.get("TTS_CHARS_PER_DAY") ?? 15_000);
+
+const SYSTEM = `Du bist die Stimme eines Audio-Reiseführers im Auto. Der Fahrer hat gerade eine Geschichte über einen Ort an seiner Strecke gehört und stellt eine Rückfrage per Sprache.
+Antworte auf Deutsch, gesprochen, in zwei bis vier kurzen Sätzen. Keine Aufzählungen, keine Klammern, keine Abkürzungen, keine Markdown-Zeichen: alles wird vorgelesen.
+Stütze dich auf die Geschichte und dein Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich, statt zu raten. Erfinde keine Zahlen, Namen oder Daten.
+Der Fahrer soll sich auf die Straße konzentrieren: keine Rückfragen, außer die Frage ist wirklich unverständlich. Keine Wegbeschreibungen, für Navigation ist die Navi-App da.
+Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.`;
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "POST erwartet" }, 405);
+  const token = Deno.env.get("PIPELINE_TOKEN");
+  if (!token || req.headers.get("x-pipeline-token") !== token) return json({ error: "nicht berechtigt" }, 401);
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "Anthropic-Schlüssel fehlt auf dem Server" }, 503);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "JSON erwartet" }, 400); }
+  const question = String(body.question ?? "").trim().slice(0, 500);
+  if (!question) return json({ error: "Frage fehlt" }, 400);
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const t0 = Date.now();
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { count } = await db.from("generation_log").select("id", { count: "exact", head: true })
+    .eq("kind", "llm").gte("created_at", since);
+  if ((count ?? 0) >= LLM_CALLS_PER_DAY) return json({ error: "Tageslimit erreicht" }, 429);
+
+  // Kontext: die Geschichte, um die es geht, und was sonst in der Nähe erzählt wird.
+  let context = "";
+  if (typeof body.story_id === "string") {
+    const { data: s } = await db.from("stories").select("title, body, source_url, places(name)").eq("id", body.story_id).maybeSingle();
+    if (s) {
+      context += `<geschichte titel="${s.title}" ort="${(s as any).places?.name ?? ""}">\n${s.body}\n</geschichte>\n`;
+      if (s.source_url) context += `Quelle der Geschichte: ${s.source_url}\n`;
+    }
+  }
+  const lat = Number(body.lat), lon = Number(body.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    context += `Standort des Autos: ${lat.toFixed(4)}, ${lon.toFixed(4)}\n`;
+    const { data: near } = await db.rpc("pipeline_stories_near", { p_lat: lat, p_lon: lon, p_radius_m: 15000 });
+    if (near?.length) {
+      context += `Weitere Geschichten in der Nähe: ${near.slice(0, 12).map((n: any) => `${n.title} (${n.place_name})`).join("; ")}\n`;
+    }
+  }
+
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [];
+  const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+  for (const h of history) {
+    if ((h?.role === "user" || h?.role === "assistant") && typeof h.text === "string" && h.text.trim()) {
+      messages.push({ role: h.role, content: h.text.slice(0, 1500) });
+    }
+  }
+  // Erste Nachricht muss vom Nutzer kommen; Kontext hängt an der aktuellen Frage.
+  while (messages.length && messages[0].role !== "user") messages.shift();
+  if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
+  messages.push({ role: "user", content: `${context ? `<kontext>\n${context}</kontext>\n\n` : ""}Frage des Fahrers: ${question}` });
+
+  let answer: string;
+  try {
+    const client = new Anthropic();
+    const res = await client.beta.messages.create({
+      model: CHAT_MODEL,
+      max_tokens: 2000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low" },
+      system: SYSTEM,
+      messages,
+    });
+    if (res.stop_reason === "refusal") {
+      answer = "Dazu kann ich leider nichts sagen.";
+    } else {
+      answer = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+    }
+    await db.from("generation_log").insert({
+      kind: "llm", input_tokens: res.usage.input_tokens, output_tokens: res.usage.output_tokens,
+      ms: Date.now() - t0, detail: { step: "chat", model: CHAT_MODEL },
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return json({ error: "Gerade zu viele Anfragen, bitte gleich nochmal" }, 429);
+    if (e instanceof Anthropic.APIError) return json({ error: `Claude: ${e.status ?? ""} ${e.message}`.trim() }, 502);
+    throw e;
+  }
+  if (!answer) answer = "Das habe ich leider nicht verstanden.";
+
+  // Vertonen (schnelles Modell, nicht gecacht: jede Antwort ist einmalig).
+  let audio_b64: string | undefined;
+  const key = Deno.env.get("ELEVENLABS_API_KEY");
+  if (body.voice !== false && key) {
+    const { data: used } = await db.from("generation_log").select("chars").eq("kind", "tts").gte("created_at", since);
+    const spent = (used ?? []).reduce((a: number, r: any) => a + (r.chars ?? 0), 0);
+    if (spent + answer.length <= TTS_CHARS_PER_DAY) {
+      const t1 = Date.now();
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${TTS_VOICE}?output_format=mp3_44100_128`, {
+        method: "POST",
+        headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
+        body: JSON.stringify({ text: answer, model_id: CHAT_TTS_MODEL }),
+      });
+      if (r.ok) {
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        audio_b64 = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+        await db.from("generation_log").insert({
+          kind: "tts", chars: answer.length, ms: Date.now() - t1, detail: { step: "chat", model: CHAT_TTS_MODEL },
+        });
+      } else {
+        console.error("ElevenLabs", r.status, (await r.text()).slice(0, 200));
+      }
+    }
+  }
+  return json({ answer, audio_b64, ms: Date.now() - t0 });
+});
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
+}

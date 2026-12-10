@@ -54,6 +54,22 @@ Die Auslösepunkte sind aus einer OSRM-Route berechnet und **nicht vor Ort gepr�
 
 Startdaten ändern: `data/a8-stories.json` bearbeiten, dann `python3 scripts/build_seed.py` und `python3 scripts/build_gpx.py`.
 
+## App-Funktionen
+
+- **Automatisch unterwegs:** Geschichten starten an ihren Auslösepunkten, die Pipeline schreibt voraus neue.
+- **Was ist hier?** erzählt sofort die passendste noch nicht gehörte Geschichte im Umkreis von 25 km.
+- **Frage stellen:** Sprachchat zur laufenden oder letzten Geschichte (Spracherkennung auf dem iPhone,
+  Antwort über die Edge Function `ask`, vorgelesen mit Leons Stimme über `eleven_flash_v2_5`).
+  Modell per Secret `CHAT_MODEL` (Standard `claude-opus-5-5`, Aufwand niedrig).
+- **Themen:** zwölf Themen an- und abwählen; Daumen hoch/runter lernt Vorlieben (lokal) und landet in
+  `story_feedback` (nur über `submit_feedback()`; Auswertung `story_feedback_summary`).
+- **CarPlay (Audio):** Liste mit „Was ist hier?“, „Frage stellen“, Fahrt starten und Geschichten in der Nähe;
+  „Läuft gerade“ mit Daumen und Mikrofon. Im Simulator: I/O → External Displays → CarPlay.
+  Für echte Autos braucht es die CarPlay-Berechtigung von Apple (bezahltes Developer-Konto),
+  dann `Reisefuehrer-Simulator.entitlements` auch für Geräte-Builds eintragen.
+
+Einrichten der Server-Teile: `scripts/setup_app_features.sh`.
+
 ## Nächste Schritte
 
 3. Geschichten-Pipeline: Orte vor dem Fahrzeug finden, Text + Vertonung erzeugen, in `audio_assets` cachen.

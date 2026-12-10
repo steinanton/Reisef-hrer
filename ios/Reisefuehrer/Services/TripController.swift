@@ -19,9 +19,16 @@ final class TripController: ObservableObject {
     @Published private(set) var playedStoryIds: Set<UUID> = []
     /// Was die Geschichten-Pipeline gerade macht (nil = aus).
     @Published private(set) var pipelineText: String?
+    /// Themenwahl und gelernte Vorlieben.
+    @Published private(set) var profile = InterestProfile.load()
+    /// Zuletzt gehörte Geschichte (für Daumen hoch/runter und Rückfragen nach dem Ende).
+    @Published private(set) var lastStory: StoryTrigger?
+    /// Kurze Rückmeldung für die Oberfläche („Danke“, „Nichts in der Nähe“ …).
+    @Published private(set) var toast: String?
 
     let location = LocationService()
     let player = StoryPlayer()
+    lazy var assistant: VoiceAssistant = makeAssistant()
 
     private let api = SupabaseAPI.fromBundle()
     private let cache = AudioCache()
@@ -54,7 +61,24 @@ final class TripController: ObservableObject {
         player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         if api == nil { errorText = "Supabase-Key fehlt (ios/Config/Local.xcconfig)." }
+        player.onStarted = { [weak self] t in self?.lastStory = t }
+        player.onFinished = { [weak self] t in self?.lastStory = t }
+        player.onVote = { [weak self] v in self?.vote(v) }
     }
+
+    private func makeAssistant() -> VoiceAssistant {
+        let a = VoiceAssistant(api: api)
+        a.context = { [weak self] in
+            (self?.player.current?.trigger.storyId ?? self?.lastStory?.storyId, self?.lastFix?.lat, self?.lastFix?.lon)
+        }
+        a.onBegin = { [weak self] in self?.player.pauseForInterruption() }
+        a.onEnd = { [weak self] in self?.player.resumeAfterInterruption() }
+        a.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
+        return a
+    }
+
+    /// Geschichten, die zum Interessenprofil passen (nur diese starten automatisch).
+    var wantedTriggers: [StoryTrigger] { triggers.filter(profile.allows) }
 
     // MARK: - Steuerung
 
@@ -96,7 +120,7 @@ final class TripController: ObservableObject {
         guard !triggers.isEmpty else { statusText = "Keine Geschichten geladen"; return }
         mode = .simulating
         statusText = "Testfahrt läuft"
-        simulation.start(triggers: triggers)
+        simulation.start(triggers: wantedTriggers)
     }
 
     /// Geschichte von Hand starten (Liste in der App).
@@ -106,6 +130,69 @@ final class TripController: ObservableObject {
             player.enqueue(trigger, file: file)
         } catch {
             errorText = "Audio nicht geladen: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Interessen und Bewertung
+
+    func setTopic(_ topic: Topic, enabled: Bool) {
+        if enabled { profile.disabled.remove(topic.rawValue) } else { profile.disabled.insert(topic.rawValue) }
+        profile.save()
+    }
+
+    /// Daumen hoch (+1) oder runter (−1) für die laufende bzw. zuletzt gehörte Geschichte.
+    /// Daumen runter überspringt eine laufende Geschichte.
+    func vote(_ v: Int, for story: StoryTrigger? = nil) {
+        guard let t = story ?? player.current?.trigger ?? lastStory else { return }
+        profile.record(vote: v, for: t)
+        profile.save()
+        flash(v > 0 ? "Danke! Mehr davon." : "Verstanden, weniger davon.")
+        if v < 0, player.current?.trigger.storyId == t.storyId { player.skip() }
+        guard let api else { return }
+        Task { try? await api.submitFeedback(storyId: t.storyId, vote: v) }
+    }
+
+    func myVote(for t: StoryTrigger) -> Int { profile.votes[t.storyId] ?? 0 }
+
+    // MARK: - „Was ist hier?“
+
+    /// Erzählt sofort die passendste noch nicht gehörte Geschichte in der Nähe.
+    /// Nähe zählt am meisten, gelernte Vorlieben verschieben die Wahl um einige Kilometer.
+    func whatIsHere() async {
+        guard let f = lastFix ?? location.lastLocation.map({ Fix($0) }) else {
+            flash(mode == .idle ? "Starte zuerst die Fahrt oder die Testfahrt." : "Ich weiß noch nicht, wo du bist.")
+            return
+        }
+        if triggers.isEmpty { await reload(lat: f.lat, lon: f.lon, force: true) }
+        let ranked = triggers
+            .filter { profile.allows($0) && !playedStoryIds.contains($0.storyId) && $0.storyId != player.current?.trigger.storyId }
+            .map { t -> (StoryTrigger, Double) in
+                let km = Geo.distance(f.lat, f.lon, t.lat, t.lon) / 1000
+                return (t, km - 3 * profile.affinity(t))
+            }
+            .filter { Geo.distance(f.lat, f.lon, $0.0.lat, $0.0.lon) < 25_000 }
+            .sorted { $0.1 < $1.1 }
+        guard let best = ranked.first?.0 else {
+            flash("Hier in der Nähe habe ich gerade keine neue Geschichte.")
+            if mode == .driving { Task { await askPipeline(f, force: true) } }
+            return
+        }
+        do {
+            let file = try await audioFile(for: best)
+            engine.markPlayed(best.storyId, at: .now)
+            playedStoryIds.insert(best.storyId)
+            if mode == .driving { persistPlayed() }
+            player.playNow(best, file: file)
+        } catch {
+            errorText = "Audio nicht geladen: \(error.localizedDescription)"
+        }
+    }
+
+    private func flash(_ text: String) {
+        toast = text
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if toast == text { toast = nil }
         }
     }
 
@@ -123,7 +210,7 @@ final class TripController: ObservableObject {
         Task { await reload(lat: fix.lat, lon: fix.lon) }
         if mode == .driving { Task { await askPipeline(fix) } }
 
-        let fired = engine.update(with: fix, triggers: triggers)
+        let fired = engine.update(with: fix, triggers: wantedTriggers)
         guard !fired.isEmpty else { return }
         playedStoryIds.formUnion(fired.map(\.storyId))
         if mode == .driving { persistPlayed() }
@@ -157,10 +244,10 @@ final class TripController: ObservableObject {
     }
 
     /// Server erzeugt Geschichten für die Strecke voraus (alle ~3 km bzw. 2 Minuten, nie parallel).
-    private func askPipeline(_ fix: Fix) async {
+    private func askPipeline(_ fix: Fix, force: Bool = false) async {
         guard let api, !api.pipelineToken.isEmpty, !pipelineBusy, fix.accuracy >= 0, fix.accuracy < 100 else { return }
         let moving = fix.speed >= 4
-        if let last = lastPipelineCall {
+        if !force, let last = lastPipelineCall {
             let moved = Geo.distance(last.lat, last.lon, fix.lat, fix.lon)
             let age = fix.timestamp.timeIntervalSince(last.at)
             let due = moving ? (moved >= 3_000 || (age >= 120 && moved >= 500)) : (moved >= 1_000 || age >= 600)

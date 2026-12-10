@@ -63,6 +63,52 @@ struct SupabaseAPI {
         return result
     }
 
+    /// Daumen hoch (+1) oder runter (−1) für eine Geschichte.
+    func submitFeedback(storyId: UUID, vote: Int) async throws {
+        var req = URLRequest(url: baseURL.appending(path: "rest/v1/rpc/submit_feedback"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        if key.hasPrefix("eyJ") { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        req.httpBody = try JSONSerialization.data(withJSONObject: [
+            "p_story_id": storyId.uuidString, "p_device_id": DeviceID.value.uuidString, "p_vote": vote])
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw NSError(domain: "Feedback", code: (resp as? HTTPURLResponse)?.statusCode ?? -1,
+                          userInfo: [NSLocalizedDescriptionKey: String(data: data.prefix(200), encoding: .utf8) ?? "?"])
+        }
+    }
+
+    struct ChatTurn: Codable { let role: String; let text: String }
+    struct AskResult: Decodable {
+        let answer: String?
+        let audioB64: String?
+        let error: String?
+        enum CodingKeys: String, CodingKey { case answer, audioB64 = "audio_b64", error }
+    }
+
+    /// Rückfrage im Sprachchat. Antwort als Text und (wenn möglich) als MP3.
+    func ask(question: String, storyId: UUID?, lat: Double?, lon: Double?, history: [ChatTurn]) async throws -> (text: String, audio: Data?) {
+        var req = URLRequest(url: baseURL.appending(path: "functions/v1/ask"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue(pipelineToken, forHTTPHeaderField: "x-pipeline-token")
+        var body: [String: Any] = ["question": question,
+                                   "history": history.map { ["role": $0.role, "text": $0.text] }]
+        if let storyId { body["story_id"] = storyId.uuidString }
+        if let lat, let lon { body["lat"] = lat; body["lon"] = lon }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        req.timeoutInterval = 60
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let r = try? JSONDecoder().decode(AskResult.self, from: data)
+        guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode), let text = r?.answer else {
+            throw NSError(domain: "Chat", code: (resp as? HTTPURLResponse)?.statusCode ?? -1,
+                          userInfo: [NSLocalizedDescriptionKey: r?.error ?? String(data: data.prefix(200), encoding: .utf8) ?? "?"])
+        }
+        return (text, r?.audioB64.flatMap { Data(base64Encoded: $0) })
+    }
+
     func publicAudioURL(path: String) -> URL {
         baseURL.appending(path: "storage/v1/object/public/audio/\(path)")
     }

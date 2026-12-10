@@ -21,6 +21,9 @@ final class StoryPlayer: NSObject, ObservableObject {
     /// Geschichten, die länger als das in der Warteschlange stehen, passen nicht mehr zum Ort.
     var maxQueueAge: TimeInterval = 4 * 60
     var onFinished: ((StoryTrigger) -> Void)?
+    var onStarted: ((StoryTrigger) -> Void)?
+    /// Daumen hoch/runter vom Sperrbildschirm, Lenkrad oder CarPlay.
+    var onVote: ((Int) -> Void)?
 
     private var player: AVAudioPlayer?
     private var timer: Timer?
@@ -39,6 +42,34 @@ final class StoryPlayer: NSObject, ObservableObject {
         guard current?.id != trigger.storyId, !queue.contains(where: { $0.id == trigger.storyId }) else { return }
         queue.append(Item(trigger: trigger, file: file, queuedAt: .now))
         if current == nil { playNext() }
+    }
+
+    /// Sofort abspielen: unterbricht die laufende Geschichte („Was ist hier?“).
+    func playNow(_ trigger: StoryTrigger, file: URL) {
+        queue.removeAll { $0.id == trigger.storyId }
+        queue.insert(Item(trigger: trigger, file: file, queuedAt: .now), at: 0)
+        if current != nil {
+            player?.stop()
+            finishCurrent(completed: false)
+        } else {
+            playNext()
+        }
+    }
+
+    /// Kurz anhalten, z. B. während einer Sprachfrage, und danach weiterspielen.
+    func pauseForInterruption() {
+        guard let player, player.isPlaying else { return }
+        player.pause()
+        isPaused = true
+        updateNowPlaying()
+    }
+
+    func resumeAfterInterruption() {
+        guard let player, isPaused else { return }
+        try? activateSession()
+        player.play()
+        isPaused = false
+        updateNowPlaying()
     }
 
     func skip() {
@@ -81,6 +112,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             current = item
             isPaused = false
             p.play()
+            onStarted?(item.trigger)
             startProgressTimer()
             updateNowPlaying()
         } catch {
@@ -101,7 +133,7 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     // MARK: - Audio-Session
 
-    private func activateSession() throws {
+    func activateSession() throws {
         // .spokenAudio + duckOthers: Musik wird leiser; Podcasts/Hörbücher pausieren.
         // Navigationsansagen anderer Apps ducken uns ihrerseits.
         try session.setCategory(.playback, mode: .spokenAudio,
@@ -160,6 +192,16 @@ final class StoryPlayer: NSObject, ObservableObject {
         }
         c.playCommand.addTarget { [weak self] _ in
             Task { @MainActor in if self?.isPaused == true { self?.togglePause() } }; return .success
+        }
+        c.likeCommand.isEnabled = true
+        c.likeCommand.localizedTitle = "Gefällt mir"
+        c.likeCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.onVote?(1) }; return .success
+        }
+        c.dislikeCommand.isEnabled = true
+        c.dislikeCommand.localizedTitle = "Gefällt mir nicht"
+        c.dislikeCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.onVote?(-1) }; return .success
         }
     }
 
