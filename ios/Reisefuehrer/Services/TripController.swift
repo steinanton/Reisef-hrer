@@ -104,6 +104,7 @@ final class TripController: ObservableObject {
             engine = Self.persistedEngine()
             playedStoryIds = Set(engine.played.keys)
         }
+        loadedCenter = nil   // beim ersten GPS-Punkt frisch vom Server laden
         location.start()
         mode = .driving
         statusText = "Warte auf GPS …"
@@ -163,7 +164,8 @@ final class TripController: ObservableObject {
     /// Beim Öffnen der App schon Geschichten zeigen: um den letzten Standort, sonst entlang der A8.
     func loadInitial() async {
         location.requestOnce()
-        guard triggers.isEmpty else { return }
+        // Kurz auf einen Standort warten, dann immer frisch laden (neue Geschichten vom Server).
+        for _ in 0..<10 where location.lastLocation == nil { try? await Task.sleep(for: .milliseconds(300)) }
         if let l = location.lastLocation {
             await reload(lat: l.coordinate.latitude, lon: l.coordinate.longitude, force: true)
         }

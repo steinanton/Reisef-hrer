@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var showChat = false
     @State private var showPlayer = false
     @State private var showMap = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -42,6 +43,9 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showPlayer) { NowPlayingView().environmentObject(trip) }
             .fullScreenCover(isPresented: $showMap) { StoryMapView().environmentObject(trip) }
+            .onChange(of: scenePhase) { _, p in
+                if p == .active, trip.mode == .idle { Task { await trip.loadInitial() } }
+            }
             .task {
                 await trip.loadInitial()
                 // Für automatische Tests im Simulator: -autostartDrive YES
@@ -160,7 +164,7 @@ struct HomeView: View {
         switch trip.mode {
         case .idle:
             return n == 0 ? "Starte die Fahrt, dann erzähle ich dir, woran du vorbeikommst."
-                          : "\(n) Geschichten in deiner Gegend warten. Ich erzähle sie, sobald du vorbeifährst."
+                          : "\(n) Geschichten im Umkreis von 60 km. Unterwegs lade ich laufend die nächsten nach."
         case .driving, .simulating:
             return "\(trip.statusText) · \(heard) von \(trip.triggers.count) gehört"
         }
