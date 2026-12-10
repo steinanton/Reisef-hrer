@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import AVFoundation
 
 /// Zentrale Steuerung einer Fahrt: Standort -> Auslöse-Logik -> Audio.
 /// Bewusst unabhängig von der Oberfläche, damit iPhone-UI und später CarPlay
@@ -153,6 +154,25 @@ final class TripController: ObservableObject {
             await reload(lat: l.coordinate.latitude, lon: l.coordinate.longitude, force: true)
         }
         if triggers.isEmpty { await reload(lat: 47.85, lon: 12.3, force: true) }
+    }
+
+    private var durationCache: [UUID: Double] = [:]
+
+    /// Länge der Geschichte: aus der Datenbank, sonst aus der (vorab geladenen) Audiodatei.
+    func duration(for t: StoryTrigger) async -> Double? {
+        if let d = t.durationS, d > 0 { return d }
+        if let d = durationCache[t.storyId] { return d }
+        guard let file = try? await audioFile(for: t),
+              let d = try? await AVURLAsset(url: file).load(.duration).seconds, d.isFinite, d > 0 else { return nil }
+        durationCache[t.storyId] = d
+        return d
+    }
+
+    /// Wo du gerade bist: letzte Messung der Fahrt, sonst der letzte bekannte Standort.
+    var currentPosition: (lat: Double, lon: Double)? {
+        if let f = lastFix { return (f.lat, f.lon) }
+        if let l = location.lastLocation { return (l.coordinate.latitude, l.coordinate.longitude) }
+        return nil
     }
 
     // MARK: - Interessen und Bewertung

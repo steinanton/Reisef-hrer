@@ -7,9 +7,11 @@ struct StoryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let trigger: StoryTrigger
 
+    @State private var length: Double?
+
     private var distance: Double? {
-        guard let f = trip.lastFix else { return nil }
-        return Geo.distance(f.lat, f.lon, trigger.lat, trigger.lon)
+        guard let p = trip.currentPosition else { return nil }
+        return Geo.distance(p.lat, p.lon, trigger.lat, trigger.lon)
     }
 
     var body: some View {
@@ -37,6 +39,7 @@ struct StoryDetailView: View {
                 .padding()
             }
             .background(Theme.paper)
+            .task(id: trigger.storyId) { length = await trip.duration(for: trigger) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -51,7 +54,7 @@ struct StoryDetailView: View {
         HStack(spacing: 0) {
             fact("Entfernung", distance.map(Fmt.distance) ?? "–", "location")
             Divider().frame(height: 34)
-            fact("Länge", Fmt.minutes(trigger.durationS) ?? "–", "clock")
+            fact("Länge", Fmt.minutes(length) ?? "–", "clock")
             Divider().frame(height: 34)
             fact("Gehört", trip.playedStoryIds.contains(trigger.storyId) ? "Ja" : "Noch nicht", "checkmark.circle")
         }
