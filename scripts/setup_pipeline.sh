@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 REF="xrhuxvfkikynaawvjoij"
 ENV_FILE="${1:?Pfad zur .env mit dem ElevenLabs-Schlüssel angeben}"
 
-[ -f supabase/config.toml ] || supabase init --force >/dev/null
+[ -f supabase/config.toml ] || [ -f supabase/config.jsonc ] || supabase init --force >/dev/null
 supabase link --project-ref "$REF" >/dev/null
 
 echo "→ Datenbank-Erweiterung"
