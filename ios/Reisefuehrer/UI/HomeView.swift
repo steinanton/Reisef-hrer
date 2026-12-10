@@ -350,13 +350,17 @@ struct StoryCard: View {
             }
             Text(trigger.title)
                 .font(.system(.headline, design: .serif))
-                .lineLimit(3)
+                .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-            Spacer(minLength: 0)
-            Text(trigger.placeName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            HStack(spacing: 4) {
+                Image(systemName: "mappin").font(.caption2)
+                Text(trigger.placeName).lineLimit(1)
+                if let d = Fmt.minutes(trigger.durationS) { Text("· \(d)") }
+            }
+            .font(.caption).foregroundStyle(.secondary)
         }
-        .frame(width: 190, height: 170, alignment: .topLeading)
+        .frame(width: 200, alignment: .topLeading)
         .card(padding: 14)
     }
 }
