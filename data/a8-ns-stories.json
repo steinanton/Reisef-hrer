@@ -1,0 +1,597 @@
+{
+  "route": "A8 München → Salzburg: Drittes Reich und Zweiter Weltkrieg",
+  "written_by": "Claude-Sitzung, recherchiert über Wikipedia und weitere Quellen (source_url)",
+  "checked_on_site": false,
+  "stories": [
+    {
+      "slug": "a8-ns-stadelheim-roehm",
+      "title": "Eine Pistole, eine Patrone",
+      "place_name": "Gefängnis Stadelheim, München",
+      "lat": 48.103,
+      "lon": 11.603,
+      "radius_km": 3.0,
+      "tags": [
+        "geschichte",
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "ernst",
+      "hook": "Hitler saß 1922 selbst in Stadelheim, 1934 lässt er dort Röhm erschießen",
+      "source_url": "https://de.wikipedia.org/wiki/Ernst_R%C3%B6hm",
+      "score": 8,
+      "text": "Nicht weit von hier, in Giesing, steht hinter hohen Mauern das Gefängnis Stadelheim. Im Sommer 1922 saß hier ein Mann gut einen Monat lang ein, wegen Landfriedensbruchs: Adolf Hitler. Zwölf Jahre später ist er Reichskanzler und lässt einen alten Weggefährten hierher bringen. Ernst Röhm, den Chef der SA. Am Morgen des 30. Juni 1934 hat Hitler ihn in Bad Wiessee persönlich festgenommen, im Hotel Hanselbauer. Am nächsten Tag betreten zwei SS-Männer seine Zelle, Theodor Eicke und Michael Lippert. Sie legen eine Pistole hin, mit einer einzigen Patrone, und geben ihm zehn Minuten. Röhm rührt sie nicht an. Wenn er getötet werden solle, dann solle Adolf das selbst tun. Die beiden kommen zurück und schießen. Das Regime nennt die Morde dieser Tage später den Röhm-Putsch. Einen Putsch hat es nie gegeben."
+    },
+    {
+      "slug": "a8-ns-weisse-rose",
+      "title": "Es lebe die Freiheit",
+      "place_name": "Friedhof am Perlacher Forst, München",
+      "lat": 48.095,
+      "lon": 11.607,
+      "radius_km": 3.0,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "Hans und Sophie Scholl und Christoph Probst, hingerichtet in Stadelheim, begraben nebenan",
+      "source_url": "https://de.wikipedia.org/wiki/Friedhof_am_Perlacher_Forst",
+      "score": 8,
+      "text": "Gleich neben dem Gefängnis Stadelheim liegt der Friedhof am Perlacher Forst. In einem Grab dort liegen drei junge Menschen nebeneinander: Hans Scholl, Sophie Scholl und Christoph Probst. Am 18. Februar 1943 verteilen die Geschwister an der Münchner Universität Flugblätter gegen Hitler. Ein Hausmeister sieht sie und hält sie fest. Vier Tage später, am 22. Februar, sitzt ihnen Roland Freisler gegenüber, der Präsident des Volksgerichtshofs, eigens aus Berlin gekommen. Das Urteil: Tod. Noch am selben Tag werden alle drei in Stadelheim mit dem Fallbeil hingerichtet. Hans Scholl soll zuletzt gerufen haben: Es lebe die Freiheit. Sophie war 21 Jahre alt, Hans 24, Christoph Probst 23. In Stadelheim wurden in der NS-Zeit mindestens tausend Menschen getötet. Die drei von der Weißen Rose sind die, deren Namen heute fast jedes Schulkind kennt."
+    },
+    {
+      "slug": "a8-ns-ramersdorf",
+      "title": "Straßen mit falschen Namen",
+      "place_name": "Mustersiedlung Ramersdorf, München",
+      "lat": 48.108,
+      "lon": 11.622,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "nachdenklich",
+      "hook": "NS-Mustersiedlung von 1934, Straßen nach den Toten des Hitlerputschs benannt",
+      "source_url": "https://de.wikipedia.org/wiki/Mustersiedlung_Ramersdorf",
+      "score": 8,
+      "text": "Wo die Autobahn in München beginnt, in Ramersdorf, steht eine Siedlung aus kleinen Häusern mit großen Gärten. Sie sieht friedlich aus. Gebaut wurde sie 1934, im Eiltempo, als Schaufenster. Die Nationalsozialisten waren gerade an der Macht und wollten auf der Deutschen Siedlungsausstellung zeigen, wie der Volksgenosse künftig wohnen soll: im eigenen Häuschen, mit Garten zum Selbstversorgen. 192 Häuser in 34 verschiedenen Typen, zwischen 56 und 129 Quadratmeter groß. Die neuen Straßen bekamen Namen von Männern, die 1923 beim Hitlerputsch an der Feldherrnhalle gestorben waren. Propaganda bis aufs Straßenschild. Nach dem Krieg verschwanden diese Namen. Seitdem heißen die Straßen nach oberbayerischen Orten. Die Häuser stehen noch, und die Gärten sind heute einfach Gärten."
+    },
+    {
+      "slug": "a8-ns-neubiberg-luftsport",
+      "title": "Sportflieger, die keine waren",
+      "place_name": "Neubiberg",
+      "lat": 48.072,
+      "lon": 11.64,
+      "radius_km": 2.2,
+      "tags": [
+        "geschichte",
+        "technik"
+      ],
+      "tone": "verschmitzt",
+      "hook": "Ab 1933 heimliche Militärfliegerausbildung als Luftsport getarnt",
+      "source_url": "https://de.wikipedia.org/wiki/Fliegerhorst_Neubiberg",
+      "score": 8,
+      "text": "Ganz in der Nähe, in Neubiberg, wurde 1933 ein Flugplatz eröffnet: Flugplatz München Süd. Offiziell bildete hier der Deutsche Luftsportverband aus, ein Verband für Sportflieger. Tatsächlich lernten hier junge Männer das militärische Fliegen. Deutschland durfte nach dem Versailler Vertrag keine Luftwaffe haben. Also gab es eine, die anders hieß. Lange hielt die Tarnung nicht. 1935 trat die Luftwaffe offen auf, und Neubiberg wurde ihr Fliegerhorst, bis zum Kriegsende. Danach kamen die Amerikaner und nannten das Feld nüchtern Airfield R 85. Was dann folgte, mit Düsenjägern, verlängerter Startbahn und Autorennen, ist eine andere Geschichte."
+    },
+    {
+      "slug": "a8-ns-arbeitsschlacht",
+      "title": "Die Arbeitsschlacht",
+      "place_name": "Holzkirchen",
+      "lat": 47.9428,
+      "lon": 11.6995,
+      "radius_km": 2.5,
+      "tags": [
+        "geschichte",
+        "menschen-schicksale"
+      ],
+      "tone": "nüchtern",
+      "hook": "Versprochen waren 600.000 Autobahnarbeiter, es wurden höchstens 125.000, später Kriegsgefangene",
+      "source_url": "https://www.gda.bayern.de/fileadmin/user_upload/PDFs_fuer_Publikationen/Kleine_Ausstellungen/Kl-Katalog-35-Reichsautobahn.pdf",
+      "score": 8,
+      "text": "Am 29. Juni 1935 wurde das erste Stück dieser Autobahn eröffnet, von München bis Holzkirchen, 25 Kilometer. Die Propaganda sprach von der Arbeitsschlacht. Die Reichsautobahn sollte die Arbeitslosigkeit besiegen, angekündigt waren 600.000 Arbeiter. So viele wurden es nie. Auf dem Höhepunkt, im Jahr 1936, arbeiteten im ganzen Reich 125.000 Menschen an den Autobahnen. Sie wohnten in Barackenlagern neben der Baustelle, fern von ihren Familien. Als der Krieg begann, kamen andere: Kriegsgefangene. Im August 1940 meldeten Arbeitskommandos, die belgischen Gefangenen seien für das Wetter im Gebirge viel zu dünn angezogen. Gebaut wurde trotzdem weiter, bis 1943. Die Trasse, auf der du gerade fährst, ist in weiten Teilen noch die von damals."
+    },
+    {
+      "slug": "a8-ns-aibling-gefangenenlager",
+      "title": "Hunderttausend auf dem Flugfeld",
+      "place_name": "Bad Aibling",
+      "lat": 47.836,
+      "lon": 12.006,
+      "radius_km": 3.0,
+      "tags": [
+        "geschichte",
+        "menschen-schicksale"
+      ],
+      "tone": "nüchtern",
+      "hook": "Stuka-Schule mit amerikanischen Flugzeugen, dann größtes Kriegsgefangenenlager Süddeutschlands",
+      "source_url": "https://de.wikipedia.org/wiki/Bad_Aibling",
+      "score": 8,
+      "text": "Bei Bad Aibling liegt ein alter Flugplatz. 1936 ließ das Regime ihn zum Fliegerhorst der Luftwaffe ausbauen. Ab 1941 lernten hier junge Piloten in einer Stuka-Vorschule, bevor sie Sturzkampfbomber fliegen durften. Geübt wurde ausgerechnet auf amerikanischen Maschinen, Schulflugzeugen vom Typ NAA 64. Im Mai 1945 kamen die Amerikaner dann selbst. Auf dem Gelände des Fliegerhorsts entstand das größte Kriegsgefangenenlager Süddeutschlands. Zeitweise waren hier bis zu 100.000 Menschen gleichzeitig interniert. Bis das Lager aufgelöst wurde, sollen etwa 750.000 Kriegsgefangene hindurchgegangen sein. Für sehr viele deutsche Soldaten war Bad Aibling der Ort, an dem ihr Krieg endgültig aufhörte."
+    },
+    {
+      "slug": "a8-ns-aibling-kinderdorf",
+      "title": "Das Kinderdorf in der Kaserne",
+      "place_name": "Bad Aibling",
+      "lat": 47.826,
+      "lon": 12.035,
+      "radius_km": 2.5,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "warm",
+      "hook": "IRO Children's Village 1948 bis 1951: über 2.300 jüdische Kinder in den alten Kasernen",
+      "source_url": "https://de.wikipedia.org/wiki/Bad_Aibling",
+      "score": 8,
+      "text": "In den Kasernen des alten Fliegerhorsts von Bad Aibling, wo eben noch Kriegsgefangene gezählt worden waren, zogen 1948 Kinder ein. Jüdische Kinder und Jugendliche, die den Holocaust überlebt hatten und nun als Displaced Persons galten, als Menschen ohne Heimat. Die Flüchtlingsorganisation der Vereinten Nationen, die IRO, betrieb hier ein Kinderdorf, das IRO Children's Village. Mehr als 2.300 Kinder und Jugendliche lebten hier, bis 1951. Eine Schule der jüdischen Hilfsorganisation ORT brachte rund hundert von ihnen ein Handwerk bei, die meisten waren zwischen 14 und 18. Sie lernten für ein Leben anderswo. 1951 wurde das Kinderdorf geschlossen. Ein Jahr später übernahm die US-Armee das Gelände und baute ihre Abhörstation, die mit den weißen Kugeln."
+    },
+    {
+      "slug": "a8-ns-goering-rosenheim",
+      "title": "Geboren im Kurhaus",
+      "place_name": "Rosenheim",
+      "lat": 47.817,
+      "lon": 12.115,
+      "radius_km": 3.5,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "Hermann Göring kam 1893 in Rosenheim zur Welt und endete 1945 unter SS-Arrest auf dem Obersalzberg",
+      "source_url": "https://de.wikipedia.org/wiki/Hermann_G%C3%B6ring",
+      "score": 8,
+      "text": "In Rosenheim kam am 12. Januar 1893 ein Junge zur Welt, im Sanatorium Marienbad. Seine Mutter war eigens aus Haiti angereist, wo der Vater als Diplomat arbeitete. Sie wollte das Kind nicht im Tropenklima bekommen. Der Junge hieß Hermann Göring. Er wurde Jagdflieger, Hitlers Gefolgsmann, Chef der Luftwaffe, Reichsmarschall, der zweite Mann im Staat. 1941 beauftragte er Heydrich schriftlich, die sogenannte Endlösung der Judenfrage vorzubereiten. Im April 1945 sitzt er auf dem Obersalzberg und schickt Hitler ein Telegramm: Wenn bis 22 Uhr keine Antwort komme, übernehme er die Führung des Reiches. Hitler sieht darin Verrat. SS-Männer stellen Göring unter Hausarrest. Am 9. Mai gerät er bei Radstadt in amerikanische Gefangenschaft. In Nürnberg wird er zum Tode verurteilt. Am Abend vor der Hinrichtung nimmt er Gift."
+    },
+    {
+      "slug": "a8-ns-rosenheim-bahnhof",
+      "title": "Der Bahnhof und die Waisen",
+      "place_name": "Rosenheim",
+      "lat": 47.81,
+      "lon": 12.165,
+      "radius_km": 3.0,
+      "tags": [
+        "geschichte",
+        "katastrophe"
+      ],
+      "tone": "ernst",
+      "hook": "14 Luftangriffe auf den Bahnknoten, 201 Tote; danach ein Waisenhaus für jüdische Kinder",
+      "source_url": "https://de.wikipedia.org/wiki/Rosenheim",
+      "score": 8,
+      "text": "Rosenheim war im Krieg ein Ziel, weil hier die Bahnstrecken aus München, Salzburg und Innsbruck zusammenlaufen. Vierzehnmal kamen die Bomber. Der schwerste Angriff traf die Stadt am 18. April 1945, drei Wochen vor Kriegsende: rund 200 Flugzeuge, etwa 1.300 Bomben auf den Bahnhof. 53 Menschen starben, 800 verloren ihre Wohnung, das Bahnhofsgebäude war fast völlig zerstört. Insgesamt kamen bei den Angriffen auf Rosenheim 201 Menschen ums Leben. Mindestens 173 Bomben explodierten nicht, und noch 1964 kannte man die ungefähre Lage von 38 weiteren Blindgängern. Nach dem Krieg wurde Rosenheim für einige Zeit Zuflucht. Ab September 1946 gab es hier ein Waisenhaus für jüdische Kinder, die auf ihre Ausreise nach Palästina warteten. Im April 1947 waren sie weitergezogen."
+    },
+    {
+      "slug": "a8-ns-chiemsee-bagger",
+      "title": "Der Bagger im Schilf",
+      "place_name": "Felden bei Bernau am Chiemsee",
+      "lat": 47.8353,
+      "lon": 12.4437,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte",
+        "technik"
+      ],
+      "tone": "staunend",
+      "hook": "Hitler verlangte die Trasse direkt am Seeufer, 1934 versank ein Bagger im Schilf",
+      "source_url": "https://www.gda.bayern.de/fileadmin/user_upload/PDFs_fuer_Publikationen/Kleine_Ausstellungen/Kl-Katalog-35-Reichsautobahn.pdf",
+      "score": 8,
+      "text": "Dass die Autobahn hier so nah am Ufer des Chiemsees verläuft, war nicht der Plan der Ingenieure. Ihr erster Entwurf führte mit Abstand am See vorbei, über festeren Boden. Hitler lehnte ab. Er wollte die Straße näher am Wasser. Also wurde gebaut, wo der Untergrund weich ist und nass, mit einer Stützmauer am Ufer. Der Boden wehrte sich. Am 29. September 1934 versank ein Bagger im Schilf. Drei Wochen später, am 17. Oktober, sackten ein paar Kilometer weiter die Gleise der Baubahn ein. Fritz Todt, der Generalinspektor für das Straßenwesen, schrieb 1936 trotzdem voller Stolz über den Eingriff des Führers in die Linienführung. Im August 1936 war der Abschnitt fertig. Seitdem hat jeder, der hier fährt, den Blick, den einer unbedingt wollte."
+    },
+    {
+      "slug": "a8-ns-hohe-schule",
+      "title": "Die Universität, die nie gebaut wurde",
+      "place_name": "Chieming am Chiemsee",
+      "lat": 47.843,
+      "lon": 12.548,
+      "radius_km": 3.0,
+      "tags": [
+        "was-fast-passiert-waere",
+        "geschichte"
+      ],
+      "tone": "nachdenklich",
+      "hook": "Am Chiemseeufer bei Chieming sollte die Hohe Schule der NSDAP entstehen, 1,7 km lang",
+      "source_url": "https://de.wikipedia.org/wiki/Hohe_Schule_der_NSDAP",
+      "score": 8,
+      "text": "Am Ostufer des Chiemsees, bei Chieming, zwischen den Weilern Schützing und Arlaching, sollte die wichtigste Hochschule des Regimes entstehen: die Hohe Schule der NSDAP. Eine Kaderschmiede für die Weltanschauung, ausgedacht von Alfred Rosenberg, dem Chefideologen der Partei. Hermann Giesler, einer von Hitlers Lieblingsarchitekten, entwarf einen Monumentalbau, rund 1,7 Kilometer lang, am Ufer entlang. Am 29. Januar 1940 gab Hitler Rosenberg offiziell den Auftrag. Gebaut wurde am See nichts. Der Krieg ging vor. Nur eine Zentralbibliothek wuchs, zu großen Teilen aus geraubten Büchern, und wurde 1942 in ein Schloss nach Kärnten verlegt. Am Ufer bei Chieming gibt es bis heute Wiesen, Bäume und Bauernhöfe. Mehr ist hier nie gewesen."
+    },
+    {
+      "slug": "a8-ns-ratzinger",
+      "title": "Der Rekrut, der heimging",
+      "place_name": "Traunstein-Hufschlag",
+      "lat": 47.845,
+      "lon": 12.652,
+      "radius_km": 3.3,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "nachdenklich",
+      "hook": "Joseph Ratzinger verließ im Mai 1945 eigenmächtig die Traunsteiner Kaserne",
+      "source_url": "https://de.wikipedia.org/wiki/Joseph_Ratzinger",
+      "score": 8,
+      "text": "Anfang Mai 1945. Hitler ist tot, der Krieg noch nicht ganz vorbei. In der Infanteriekaserne von Traunstein dient ein Rekrut, 18 Jahre alt, seit Dezember eingezogen. Er heißt Joseph Ratzinger. Mit 14 musste er in die Hitlerjugend, das war Pflicht. Mit 16 kam er als Luftwaffenhelfer zu einer Flakbatterie nach München, danach zum Reichsarbeitsdienst ins Burgenland. Jetzt verlässt er die Kaserne, ohne Erlaubnis, und geht nach Hause, nach Hufschlag am Rand von Traunstein. Wer in diesen Tagen als Deserteur aufgegriffen wurde, konnte erschossen werden. Er hat Glück. Die Amerikaner kommen, nehmen ihn gefangen und bringen ihn in ein Lager in Neu-Ulm. Am 19. Juni 1945 ist er frei. Sechzig Jahre später wird er Papst, Benedikt der Sechzehnte."
+    },
+    {
+      "slug": "a8-ns-schmale-autobahn",
+      "title": "Hier war einmal Endstation",
+      "place_name": "Siegsdorf",
+      "lat": 47.8242,
+      "lon": 12.6804,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte",
+        "was-fast-passiert-waere"
+      ],
+      "tone": "heiter",
+      "hook": "Siegsdorf bis Bad Reichenhall wurde 1937 schmaler gebaut, weil kaum Verkehr erwartet wurde",
+      "source_url": "https://de.wikipedia.org/wiki/Bundesautobahn_8",
+      "score": 8,
+      "text": "Ab Siegsdorf war diese Autobahn früher eine andere. Als das Stück bis Bad Reichenhall 1937 eröffnet wurde, war es schmaler als der Rest, mit engeren Kurven. Die Planer erwarteten hier kaum Verkehr. Weiter als bis zur Grenze sollte die Straße gar nicht gehen. Dahinter lag ein anderes Land: Österreich. Dann kam der 12. März 1938. Deutsche Truppen marschierten ein, Österreich wurde angeschlossen, und plötzlich sollte die Autobahn weiter, nach Salzburg, nach Wien. Bis 1941 war sie bis kurz hinter Salzburg fertig. Dann stoppte der Krieg den Bau. Den Rest bis Wien bauten die Österreicher erst Jahrzehnte später, als Westautobahn. Die Kurven hier stammen also aus einer Zeit, in der diese Strecke eine Sackgasse sein sollte."
+    },
+    {
+      "slug": "a8-ns-herr-wolf",
+      "title": "Doktor Hoffmann und Herr Wolf",
+      "place_name": "Obersalzberg",
+      "lat": 47.8288,
+      "lon": 12.7165,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte",
+        "menschen-schicksale"
+      ],
+      "tone": "rätselhaft",
+      "hook": "1923 versteckt sich Dietrich Eckart auf dem Obersalzberg, Hitler besucht ihn als Herr Wolf",
+      "source_url": "https://de.wikipedia.org/wiki/Dietrich_Eckart",
+      "score": 8,
+      "text": "Im Süden, in den Bergen von Berchtesgaden, liegt der Obersalzberg. Im März 1923 versteckt sich dort oben ein Mann vor der Justiz: Dietrich Eckart, Dichter, Hetzer gegen Juden, Hitlers Mentor. Er hat den Reichspräsidenten Ebert beleidigt und soll vor Gericht. Er kommt in der Pension Moritz unter, einem Gasthaus für Sommerfrischler. Bald bekommt er Besuch. Oben auf dem Berg nennen sich die beiden Doktor Hoffmann und Herr Wolf. Herr Wolf ist Adolf Hitler. Eckart stirbt im Dezember 1923. Hitler aber bleibt dem Berg treu. 1926 diktiert er unten in Berchtesgaden, im Hotel Deutsches Haus, den zweiten Band von Mein Kampf. 1928 mietet er oben ein Ferienhaus, das Haus Wachenfeld. Aus dem Ferienhaus wird der Berghof. Und aus der Pension Moritz ein Volkshotel des Regimes, der Platterhof."
+    },
+    {
+      "slug": "a8-ns-sperrgebiet",
+      "title": "Ein Dorf verschwindet",
+      "place_name": "Obersalzberg",
+      "lat": 47.8277,
+      "lon": 12.7491,
+      "radius_km": 2.0,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "Bormann kauft den Obersalzberg auf, wer sich weigert, dem droht Dachau",
+      "source_url": "https://de.wikipedia.org/wiki/Obersalzberg",
+      "score": 8,
+      "text": "Der Obersalzberg war einmal ein Bergdorf, mit Bauernhöfen, Pensionen und Sommerhäusern. Ab 1933 wurde er etwas anderes: Führersperrgebiet. Hinein durfte nur, wer einen Sonderausweis hatte. Das Land dafür besorgte Martin Bormann, damals die rechte Hand von Rudolf Heß. Er kaufte Höfe und Häuser auf, Stück für Stück. Wer verkaufte, bekam oft mehr als den Marktpreis. Wer nicht verkaufen wollte, dem drohte man mit dem Konzentrationslager Dachau. Manche wurden tatsächlich dorthin gebracht, bis sie unterschrieben. Die meisten alten Häuser ließ Bormann abreißen. An ihre Stelle kamen Villen für die Parteiführung, Kasernen und Bunker. Nach dem Krieg hofften die früheren Bewohner, zurückkehren zu dürfen. Sie durften nicht. Nur ein Haus bekamen die alten Besitzer zurück: das Hotel zum Türken. Es steht bis heute."
+    },
+    {
+      "slug": "a8-ns-schuschnigg",
+      "title": "Gott schütze Österreich",
+      "place_name": "Berghof, Obersalzberg",
+      "lat": 47.8265,
+      "lon": 12.7821,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "Berchtesgadener Abkommen 12. Februar 1938, vier Wochen später ist Österreich weg",
+      "source_url": "https://de.wikipedia.org/wiki/Kurt_Schuschnigg",
+      "score": 8,
+      "text": "Am 12. Februar 1938 kommt der österreichische Bundeskanzler Kurt Schuschnigg auf den Berghof, zu Hitler. Was ihn dort oben erwartet, ist kein Gespräch, sondern ein Diktat. Schuschnigg muss unterschreiben: Österreichs Nationalsozialisten dürfen sich frei betätigen, und einer von ihnen, Arthur Seyß-Inquart, wird Innenminister, zuständig für die Polizei. Vier Wochen später versucht Schuschnigg noch, sein Land zu retten. Er setzt eine Volksabstimmung über Österreichs Unabhängigkeit an, für den 13. März. Berlin zwingt ihn, sie abzusagen. Am Abend des 11. März, um 19 Uhr 47, spricht er im Radio. Die Regierung weiche der Gewalt, das Bundesheer werde keinen Widerstand leisten. Dann sagt er: Gott schütze Österreich. Am nächsten Morgen marschieren deutsche Truppen ein. Schuschnigg verbringt die folgenden sieben Jahre in Haft, zuletzt in den Lagern Sachsenhausen und Dachau."
+    },
+    {
+      "slug": "a8-ns-chamberlain",
+      "title": "Der erste Flug des Premierministers",
+      "place_name": "Berghof, Obersalzberg",
+      "lat": 47.8137,
+      "lon": 12.8093,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte",
+        "was-fast-passiert-waere"
+      ],
+      "tone": "nachdenklich",
+      "hook": "Chamberlain fliegt 1938 mit 69 erstmals, um am Berghof den Frieden zu retten",
+      "source_url": "https://de.wikipedia.org/wiki/Berghof_(Obersalzberg)",
+      "score": 8,
+      "text": "Am 15. September 1938 steigt ein 69-jähriger Engländer zum ersten Mal richtig in ein Flugzeug. Neville Chamberlain, britischer Premierminister. Er fliegt nach München, nimmt den Zug nach Berchtesgaden und fährt hinauf zum Berghof. In dessen großer Halle gibt es ein Fenster, acht mal vier Meter groß, das sich elektrisch versenken lässt. Dahinter die Berge. Drei Stunden reden Chamberlain und Hitler. Hitler will das Sudetenland, die deutschsprachigen Gebiete der Tschechoslowakei. Es folgen zwei weitere Treffen, am Ende das Münchner Abkommen. Zu Hause verspricht Chamberlain: Frieden für unsere Zeit. Elf Monate später, am 22. August 1939, versammelt Hitler auf dem Berghof seine Generäle. Er kündigt ihnen den Angriff auf Polen an. Zehn Tage danach beginnt der Zweite Weltkrieg."
+    },
+    {
+      "slug": "a8-ns-kehlsteinhaus",
+      "title": "Der Adlerhorst",
+      "place_name": "Kehlsteinhaus",
+      "lat": 47.8004,
+      "lon": 12.8363,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte",
+        "technik"
+      ],
+      "tone": "staunend",
+      "hook": "Kehlsteinhaus: 30 Mio. Reichsmark, zwölf Tote beim Bau, Hitler kaum oben",
+      "source_url": "https://de.wikipedia.org/wiki/Kehlsteinhaus",
+      "score": 8,
+      "text": "Auf einem Felsgrat über dem Obersalzberg, auf mehr als 1.800 Metern, steht ein Haus, das die Amerikaner Eagle's Nest nennen. Gebaut 1937 und 1938, im Auftrag von Martin Bormann. Hinauf führt eine Straße mit fünf Tunneln, sechseinhalb Kilometer lang, gebaut in dreizehn Monaten. Das letzte Stück fährt man mit einem Aufzug mitten durch den Berg, 124 Meter in 41 Sekunden, die Kabine aus Messing und Spiegeln. Beim Bau des Aufzugschachts starben zwölf Arbeiter. Gekostet hat alles rund 30 Millionen Reichsmark. Und Hitler? War nur selten oben, je nach Quelle fünf- bis vierzehnmal. Die Fahrt war ihm zu umständlich, der Aufzug nicht sicher genug. Den Namen Adlerhorst soll übrigens ein Franzose erfunden haben, der Botschafter André François-Poncet, nach seinem Besuch im Oktober 1938. Heute ist das Kehlsteinhaus ein Gasthaus, im Sommer fahren Busse hinauf."
+    },
+    {
+      "slug": "a8-ns-kleine-reichskanzlei",
+      "title": "Regieren aus der Sommerfrische",
+      "place_name": "Bischofswiesen-Stanggaß",
+      "lat": 47.787,
+      "lon": 12.8632,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "verschmitzt",
+      "hook": "Die Kleine Reichskanzlei: Zweitsitz der Regierung bei Berchtesgaden, auf 620 Betonpfählen",
+      "source_url": "https://de.wikipedia.org/wiki/Reichskanzlei_Dienststelle_Berchtesgaden",
+      "score": 8,
+      "text": "Hitler verbrachte fast ein Drittel seiner Regierungszeit auf dem Obersalzberg. Die Regierung musste ihm also nachreisen. Dafür entstand unten im Tal, in Stanggaß bei Bischofswiesen, ab 1936 ein eigener Amtssitz: die Dienststelle der Reichskanzlei in Berchtesgaden. Im Volksmund hieß sie die Kleine Reichskanzlei. Weil der Boden dort nass ist, steht sie auf 620 Betonpfählen. Ab Sommer 1937 arbeitete hier Hans Heinrich Lammers, der Chef der Reichskanzlei, mit seinen Beamten, jeweils in den Sommermonaten. Gesetze, Erlasse, Akten: Das Deutsche Reich wurde zeitweise aus dem Berchtesgadener Land verwaltet. Ab 1943 trieb man 500 Meter Luftschutzstollen in den Hang. Nach dem Krieg zogen die Amerikaner ein und blieben bis 1995. Heute gehört das Haus privaten Eigentümern, und vieles von der Einrichtung ist noch original."
+    },
+    {
+      "slug": "a8-ns-fuenfundzwanzigster-april",
+      "title": "Der 25. April",
+      "place_name": "Piding",
+      "lat": 47.7732,
+      "lon": 12.8895,
+      "radius_km": 2.0,
+      "tags": [
+        "katastrophe",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "25. April 1945: 359 Lancaster über dem Obersalzberg, am selben Tag Bomben auf Reichenhall und Freilassing",
+      "source_url": "https://en.wikipedia.org/wiki/Bombing_of_Obersalzberg",
+      "score": 8,
+      "text": "Am 25. April 1945, dreizehn Tage vor Kriegsende, fliegt die britische Luftwaffe einen ihrer letzten großen Angriffe. Ziel ist der Obersalzberg. 359 Lancaster-Bomber, dazu 16 Mosquitos, die das Ziel markieren. Zuerst wirft die berühmte Staffel 617, die Dambusters, ihre schweren Tallboy-Bomben. Insgesamt fallen fast 1.300 Bomben auf den Berg. Der Berghof wird getroffen, die Häuser der Parteiführung, die Kasernen. Nur das Kehlsteinhaus bleibt unversehrt, zu klein für die ungelenkten Bomben. 31 Menschen sterben dort oben, darunter Kinder. Hitler ist nicht da. Er sitzt im Bunker in Berlin. Am selben Tag fallen Bomben auch auf Bad Reichenhall, mindestens 215 Menschen sterben, vor allem Frauen und Kinder. Und Freilassing, über dessen Bahnhof die Parteigrößen zum Obersalzberg reisten, wird fast völlig zerstört."
+    },
+    {
+      "slug": "a8-ns-gebirgsjaeger",
+      "title": "Die Kaserne am Hochstaufen",
+      "place_name": "Bad Reichenhall",
+      "lat": 47.766,
+      "lon": 12.91,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "Ab 1934 Garnison des Gebirgsjägerregiments 100, beteiligt an Kriegsverbrechen",
+      "source_url": "https://de.wikipedia.org/wiki/Bad_Reichenhall",
+      "score": 8,
+      "text": "Bad Reichenhall ist ein Kurort. Seit den Dreißigerjahren ist es auch eine Garnisonsstadt. Im Herbst 1934 kamen die ersten Gebirgsjäger, im Oktober 1935 zog das Gebirgsjägerregiment 100 in die neue Kaserne am Fuß des Hochstaufen. Schon vorher hatte die Stadt erlebt, wie die neue Zeit aussah: Am 10. März 1933 holte die Polizei 18 Kommunisten und Sozialdemokraten ab, im Mai kamen sie ins KZ Dachau, unter ihnen der SPD-Vorsitzende Hans Gugg. Die Gebirgsjäger aus Reichenhall zogen in den Krieg. Einheiten des Regiments waren an Verbrechen beteiligt: am Pogrom in Lemberg 1941, an Verbrechen auf Kreta und auf der griechischen Insel Kefalonia, an Morden in Santhià und Grugliasco im Piemont. Ende 1944 gab es in der Stadt 23 Lazarette. Seit 1958 sind in der Kaserne wieder Gebirgsjäger stationiert, jetzt von der Bundeswehr."
+    },
+    {
+      "slug": "a8-ns-wettlauf-berchtesgaden",
+      "title": "Wer zuerst am Berghof ist",
+      "place_name": "Saalachbrücke bei Bad Reichenhall",
+      "lat": 47.7678,
+      "lon": 12.9339,
+      "radius_km": 1.8,
+      "tags": [
+        "geschichte",
+        "kriminalfaelle-raetsel"
+      ],
+      "tone": "spannend",
+      "hook": "4. Mai 1945: Franzosen und Amerikaner im Wettlauf nach Berchtesgaden, Görings 16.000 Flaschen",
+      "source_url": "https://historynet.com/world-war-ii-race-to-seize-berchtesgaden/",
+      "score": 8,
+      "text": "4. Mai 1945, gegen fünf Uhr nachmittags, an der Eisenbahnbrücke über die Saalach bei Bad Reichenhall. Ein französischer General will hinüber: Philippe Leclerc, der Befreier von Paris. Er will als Erster in Berchtesgaden sein, an Hitlers Berg. Ein amerikanischer Oberstleutnant stellt sich ihm in den Weg, auf Befehl seines Generals. Die beiden streiten. Was Leclerc nicht weiß: Die Amerikaner sind schon da. Um 15 Uhr 58 ist eine Kolonne der 3. US-Infanteriedivision in Berchtesgaden eingefahren. Die Franzosen kommen am Abend, die Fallschirmjäger der 101. Luftlandedivision erst am nächsten Morgen. So steht es jedenfalls in den Unterlagen der Amerikaner, die Franzosen erzählen es anders. In einem Keller unter einer Villa finden die Soldaten Görings Vorräte. 16.000 Flaschen, sagt ein amerikanischer Offizier. Sechs Lastwagen davon lässt er nach Salzburg bringen."
+    },
+    {
+      "slug": "a8-ns-kugelbach",
+      "title": "Zwölf Franzosen am Kugelbach",
+      "place_name": "Karlstein bei Bad Reichenhall",
+      "lat": 47.7686,
+      "lon": 12.9526,
+      "radius_km": 2.0,
+      "tags": [
+        "menschen-schicksale",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "8. Mai 1945: Leclerc lässt zwölf gefangene französische Waffen-SS-Männer ohne Urteil erschießen",
+      "source_url": "https://www.tracesofevil.com/search/label/Bad%20Reichenhall",
+      "score": 8,
+      "text": "Am 8. Mai 1945, dem Tag, an dem in Europa der Krieg endet, bringen französische Soldaten zwölf Gefangene in ein Waldstück am Kugelbach bei Karlstein, ganz in der Nähe von Bad Reichenhall. Die Gefangenen sind auch Franzosen. Sie hatten in der Uniform der Waffen-SS für Hitler gekämpft, in der Division Charlemagne. Die Amerikaner haben sie der französischen Armee übergeben. General Leclerc, Kommandeur der französischen Panzerdivision, lässt sie ohne Gerichtsverfahren erschießen. Vor ihrem Tod sollen sie Es lebe Frankreich gerufen haben. Erst 1949 werden die Toten ausgegraben und auf dem Friedhof Sankt Zeno in Bad Reichenhall bestattet. Franzosen erschießen Franzosen, an dem Tag, an dem der Krieg vorbei ist. Auch das gehört zum Ende dieses Krieges."
+    },
+    {
+      "slug": "a8-ns-walserberg",
+      "title": "Das Denkmal, das nie kam",
+      "place_name": "Walserberg",
+      "lat": 47.7821,
+      "lon": 12.9768,
+      "radius_km": 2.0,
+      "tags": [
+        "was-fast-passiert-waere",
+        "geschichte"
+      ],
+      "tone": "nachdenklich",
+      "hook": "Spatenstich nach Wien am 7. April 1938, nur 17 km fertig; Thoraks Denkmal der Arbeit nie gebaut",
+      "source_url": "https://www.news.at/technik/mythos-von-hitler-als-erfolgreichem-autobahnbauer-widerlegt",
+      "score": 8,
+      "text": "Am Walserberg, wo heute die Grenze zwischen Bayern und dem Land Salzburg verläuft, stach Hitler am 7. April 1938 den Spaten in den Boden. Vier Wochen nach dem Anschluss sollte hier die Reichsautobahn nach Wien beginnen. In Österreich waren 1.100 bis 1.400 Kilometer Autobahn geplant. Fertig wurden ganze 17, bevor der Krieg den Bau beendete. Gebaut haben auch Kriegsgefangene, bis zu 6.000, dazu zwangsverpflichtete Roma und Sinti, untergebracht in rund 130 Arbeitslagern entlang der Strecken. Und kurz vor der Grenze, mitten auf dem Mittelstreifen, sollte ein Monument stehen: das Denkmal der Arbeit, entworfen vom Bildhauer Josef Thorak, einem Liebling des Regimes. Kostenschätzung im Dezember 1938: rund anderthalb Millionen Reichsmark. Aufgestellt wurde es nie. Geblieben ist der Mittelstreifen."
+    },
+    {
+      "slug": "a8-ns-ainring",
+      "title": "Die Segelflieger von Ainring",
+      "place_name": "Ainring",
+      "lat": 47.788,
+      "lon": 12.952,
+      "radius_km": 3.0,
+      "tags": [
+        "technik",
+        "geschichte"
+      ],
+      "tone": "staunend",
+      "hook": "Regierungsflughafen von 1934, ab 1940 Forschungsanstalt für Segelflug mit Mistel und Raketenflugzeug",
+      "source_url": "https://de.wikipedia.org/wiki/Deutsche_Forschungsanstalt_f%C3%BCr_Segelflug",
+      "score": 8,
+      "text": "Nördlich der Autobahn, bei Ainring, liegt ein kleiner Flugplatz. 1934 wurde er eröffnet, als Regierungsflughafen Reichenhall-Berchtesgaden. Der Name sagt, für wen er gedacht war: für die Besucher des Obersalzbergs. Im Sommer 1940 zog eine besondere Einrichtung ein, die Deutsche Forschungsanstalt für Segelflug, mit 680 Mitarbeitern. Segelflug klingt harmlos. Aber die Anstalt arbeitete für den Krieg: an Lastenseglern, mit denen Soldaten lautlos hinter den feindlichen Linien landen sollten, an Mistel genannten Gespannen, bei denen ein Flugzeug huckepack auf einem anderen saß, und an einem Raketenflugzeug, der DFS 346. Am 28. April 1945 wurde die Anstalt aufgelöst. Die DFS 346 aber flog weiter, nach dem Krieg, in der Sowjetunion."
+    },
+    {
+      "slug": "a8-ns-lepperdinger",
+      "title": "Der Oberst, der nicht kämpfte",
+      "place_name": "Wals-Siezenheim, Salzburg",
+      "lat": 47.811,
+      "lon": 12.999,
+      "radius_km": 3.0,
+      "tags": [
+        "menschen-schicksale",
+        "was-fast-passiert-waere"
+      ],
+      "tone": "warm",
+      "hook": "Oberst Lepperdinger übergab Salzburg am 4. Mai 1945 kampflos, statt sie zu verteidigen",
+      "source_url": "https://de.wikipedia.org/wiki/Hans_Lepperdinger",
+      "score": 8,
+      "text": "Das Fußballstadion von Salzburg liegt an einer Straße, die nach einem Wehrmachtsoffizier heißt: Hans Lepperdinger. Im Mai 1945 ist er Kampfkommandant von Salzburg, und er hat den Befehl, die Stadt zu verteidigen. Salzburg gilt als Tor zur Alpenfestung. Am Abend des 3. Mai hindert er SS-Einheiten daran, die Brücken für die Sprengung vorzubereiten, obwohl ein SS-Bataillon ganz in der Nähe liegt. Am nächsten Morgen spricht er im Radio zu den Salzburgern. Dann übergibt er die Stadt kampflos an die Amerikaner. Später erfährt er, dass an diesem Tag 200 Bomber für einen Angriff auf Salzburg bereitstanden. Lepperdinger geht nach Hause, zieht geliehene Zivilkleider an, und der Krieg ist für ihn vorbei. 1966 wird er Ehrenbürger der Stadt Salzburg. Wals-Siezenheim hatte ihn schon in der ersten Gemeinderatssitzung nach dem Krieg dazu gemacht."
+    },
+    {
+      "slug": "a8-ns-klessheim",
+      "title": "Das Attentat, das nicht stattfand",
+      "place_name": "Schloss Kleßheim, Salzburg",
+      "lat": 47.815,
+      "lon": 12.99,
+      "radius_km": 3.6,
+      "tags": [
+        "was-fast-passiert-waere",
+        "geschichte"
+      ],
+      "tone": "spannend",
+      "hook": "Hitlers Gästeschloss; am 7. Juli 1944 sollte Stieff ihn bei einer Uniformschau töten",
+      "source_url": "https://de.wikipedia.org/wiki/Hellmuth_Stieff",
+      "score": 8,
+      "text": "Ganz in der Nähe der Autobahn liegt Schloss Kleßheim, ein Barockschloss in einem weiten Park. Heute ist darin ein Casino. Ab 1938 war es Hitlers Gästehaus. Wenn er auf dem Berghof wohnte, empfing er hier seine Staatsgäste: Mussolini, den ungarischen Reichsverweser Horthy, den rumänischen Diktator Antonescu. Am 7. Juli 1944 werden in Kleßheim neue Uniformen vorgeführt, und Hitler schaut zu. In seiner Nähe steht Generalmajor Hellmuth Stieff, ein Mann des Widerstands. Das Attentat ist vorbereitet. Stieff tut es nicht. Er hatte sich immer geweigert, es selbst auszuführen. Daraufhin entscheidet Claus von Stauffenberg, die Bombe selbst zu legen. Dreizehn Tage später, am 20. Juli, explodiert sie in der Wolfsschanze. Hitler überlebt. Stieff wird verhaftet und am 8. August 1944 in Berlin-Plötzensee gehängt."
+    },
+    {
+      "slug": "a8-ns-maxglan-tiefland",
+      "title": "Komparsen aus dem Lager",
+      "place_name": "Salzburg-Maxglan",
+      "lat": 47.797,
+      "lon": 13.012,
+      "radius_km": 2.5,
+      "tags": [
+        "menschen-schicksale",
+        "kultur"
+      ],
+      "tone": "ernst",
+      "hook": "Riefenstahl holt 1940 Sinti und Roma aus dem Lager Maxglan als Komparsen, viele sterben später in Auschwitz",
+      "source_url": "https://en.wikipedia.org/wiki/Tiefland_(film)",
+      "score": 8,
+      "text": "Am Stadtrand von Salzburg, in Maxglan, gab es im Krieg ein Sammellager für Sinti und Roma. 1940 werden dort 51 Menschen ausgesucht, für einen Spielfilm. Die Regisseurin ist Leni Riefenstahl, bekannt durch ihre Filme über die Reichsparteitage. Ihr neuer Film heißt Tiefland, er spielt in Spanien, und Riefenstahl braucht Komparsen mit einem bestimmten Aussehen. Gedreht wird in den Bergen, im Karwendel. Danach kommen die Komparsen zurück ins Lager. Viele von ihnen werden später nach Auschwitz deportiert, viele sterben dort. Nach dem Krieg sagt Riefenstahl, sie habe alle wiedergesehen. Als die Filmemacherin Nina Gladitz 1982 behauptet, Riefenstahl habe von Auschwitz gewusst, verklagt Riefenstahl sie, und das Gericht untersagt diese Behauptung. Gefragt hat in all den Verfahren niemand die Sinti selbst. Tiefland kam 1954 in die Kinos."
+    },
+    {
+      "slug": "a8-ns-salzburg-dom",
+      "title": "Die Kuppel ist jünger als die Autobahn",
+      "place_name": "Salzburger Dom",
+      "lat": 47.8,
+      "lon": 13.035,
+      "radius_km": 4.0,
+      "tags": [
+        "katastrophe",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "16. Oktober 1944: erster Luftangriff auf Salzburg, die Domkuppel stürzt ein",
+      "source_url": "https://de.wikipedia.org/wiki/Luftangriffe_auf_Salzburg",
+      "score": 8,
+      "text": "Am 16. Oktober 1944 heulen in Salzburg die Sirenen. Viele halten es für einen Fehlalarm. Nur wenige gehen in die Stollen, die der Gauleiter seit 1943 in die Stadtberge treiben ließ. Dann fallen die Bomben. Es ist der erste Luftangriff auf Salzburg, und der schwerste. 245 Menschen sterben. Eine Bombe trifft den Dom, und seine Kuppel stürzt ein. Auch das Haus, in dem die Familie Mozart gewohnt hat, wird schwer beschädigt. Bis Anfang Mai 1945 folgen noch vierzehn Angriffe, insgesamt sterben 547 Menschen in der Stadt. Nach dem Krieg bauen die Salzburger ihren Dom wieder auf, bis 1959. Wenn du also nachher die grüne Kuppel über der Altstadt siehst: Sie ist jünger als die Autobahn, auf der du gerade fährst."
+    },
+    {
+      "slug": "a8-ns-buecherverbrennung",
+      "title": "Feuer auf dem Residenzplatz",
+      "place_name": "Residenzplatz, Salzburg",
+      "lat": 47.802,
+      "lon": 13.03,
+      "radius_km": 4.0,
+      "tags": [
+        "kultur",
+        "geschichte"
+      ],
+      "tone": "ernst",
+      "hook": "30. April 1938: Hitlerjugend verbrennt 1.200 Bücher auf dem Residenzplatz",
+      "source_url": "https://salzburg.info/de/salzburg/creative-salzburg/kunst-im-oeffentlichen-raum/weitere-Strassenkunst/buchskelett",
+      "score": 8,
+      "text": "Am 30. April 1938, sieben Wochen nach dem Anschluss, brennt in Salzburg auf dem Residenzplatz, gleich neben dem Dom, ein Feuer. Hitlerjungen und Mädchen vom Bund Deutscher Mädel werfen Bücher hinein, rund 1.200 Stück. Bücher von jüdischen und katholischen Autorinnen und Autoren, die jetzt als verfemt gelten. Organisiert hat das Karl Springenschmid, ein Salzburger NS-Funktionär. Die Zeitungen kündigen es vorher an, damit möglichst viele zusehen. Es ist eine der ganz wenigen Bücherverbrennungen im damaligen Österreich, und die New York Times berichtet darüber. Bis 1934 hatte in Salzburg einer der meistgelesenen Schriftsteller seiner Zeit gewohnt, Stefan Zweig. Seine Bücher standen in Deutschland schon seit 1933 auf den Listen. Seit 2018 erinnert auf dem Platz ein Mahnmal an diesen Tag: ein leeres Buch aus schwarzem Metall, Tag und Nacht beleuchtet."
+    },
+    {
+      "slug": "a8-ns-zweig-kapuzinerberg",
+      "title": "Vier Polizisten am Kapuzinerberg",
+      "place_name": "Kapuzinerberg, Salzburg",
+      "lat": 47.806,
+      "lon": 13.03,
+      "radius_km": 4.0,
+      "tags": [
+        "menschen-schicksale",
+        "kultur"
+      ],
+      "tone": "melancholisch",
+      "hook": "Hausdurchsuchung 1934 bei Stefan Zweig, zwei Tage später verlässt er Salzburg für immer",
+      "source_url": "https://de.wikipedia.org/wiki/Stefan_Zweig",
+      "score": 8,
+      "text": "Auf dem Kapuzinerberg, mitten in Salzburg, steht ein kleines Schloss, das Paschinger Schlössl. 1917 kaufte es ein Schriftsteller, der bald zu den meistgelesenen der Welt gehören sollte: Stefan Zweig. Hier schrieb er viele seiner Bücher. Am 18. Februar 1934 stehen vier Polizisten vor seiner Tür. Jemand hat ihn angezeigt, er verstecke Waffen für den Republikanischen Schutzbund, die Miliz der Sozialdemokraten. Gefunden wird nichts. Für Zweig, Jude und Pazifist, ist es trotzdem genug. Zwei Tage später reist er ab, nach London. Nach Salzburg kehrt er nicht mehr zurück. Seine Bücher sind in Deutschland da schon verboten und verbrannt. Er flieht weiter, nach New York, nach Brasilien. Dort, in Petrópolis, nimmt er sich im Februar 1942 das Leben. Seine Welt, schrieb er, die Welt von Gestern, gab es nicht mehr."
+    },
+    {
+      "slug": "a8-ns-leopoldskron",
+      "title": "Ein Schloss wird weggenommen",
+      "place_name": "Schloss Leopoldskron, Salzburg",
+      "lat": 47.79,
+      "lon": 13.02,
+      "radius_km": 4.0,
+      "tags": [
+        "kultur",
+        "menschen-schicksale"
+      ],
+      "tone": "melancholisch",
+      "hook": "Max Reinhardts Schloss wird 1938 enteignet, sein Jedermann verboten",
+      "source_url": "https://de.wikipedia.org/wiki/Schloss_Leopoldskron",
+      "score": 8,
+      "text": "Am Südrand von Salzburg spiegelt sich ein Rokokoschloss in einem Weiher: Schloss Leopoldskron. 1918 kaufte es Max Reinhardt, der große Theaterregisseur, Mitbegründer der Salzburger Festspiele. Sein Jedermann auf dem Domplatz wurde zum Herzstück der Festspiele. Reinhardt war Jude. 1937 ging er nach Amerika. Am 16. April 1938, kurz nach dem Anschluss, wurde ihm sein Salzburger Besitz weggenommen. Den Jedermann verboten die neuen Herren gleich mit, weil sein Autor Hugo von Hofmannsthal jüdische Vorfahren hatte. Im Schloss sollte nun Stéphanie von Hohenlohe ein Gästehaus für prominente Künstler führen, später wohnte der Dirigent Clemens Krauss hier. Reinhardt kam nie zurück, er starb 1943 in New York. Nach dem Krieg bekamen seine Erben das Schloss zurück. In den Sechzigern drehte Hollywood hier Szenen für The Sound of Music."
+    },
+    {
+      "slug": "a8-ns-villa-trapp",
+      "title": "Die echte Familie Trapp",
+      "place_name": "Villa Trapp, Salzburg-Aigen",
+      "lat": 47.79,
+      "lon": 13.04,
+      "radius_km": 5.0,
+      "tags": [
+        "menschen-schicksale",
+        "kultur"
+      ],
+      "tone": "warm",
+      "hook": "Die Trapps fuhren 1938 mit dem Zug nach Italien, in ihre Villa zog Himmler",
+      "source_url": "https://de.wikipedia.org/wiki/Villa_Trapp",
+      "score": 8,
+      "text": "Im Salzburger Stadtteil Aigen steht die Villa Trapp. Ab 1923 lebte hier Georg von Trapp, früher U-Boot-Kommandant der österreichischen Marine, mit seiner großen Familie. Nach dem Anschluss 1938 soll man ihm ein Kommando in der deutschen Kriegsmarine angeboten haben. Er lehnte ab. Auch ein Konzert zu Hitlers Geburtstag sagte der Familienchor ab, so erzählt es Maria von Trapp in ihren Erinnerungen. Noch 1938 verließ die Familie Österreich. Nicht zu Fuß über die Berge in die Schweiz, wie im Film. Sie stiegen in den Zug nach Italien. Von dort ging es über London nach Amerika. In ihre Villa zog ein anderer: Heinrich Himmler, der Reichsführer SS. Georg von Trapp starb 1947 in Vermont. Die Villa gehört heute einem Orden. Und der berühmte Film? Wurde an vielen Orten in Salzburg gedreht. Nur in diesem Haus nicht."
+    },
+    {
+      "slug": "a8-ns-glasenbach",
+      "title": "Das Lager der Besiegten",
+      "place_name": "Salzburg, Camp Marcus W. Orr",
+      "lat": 47.79,
+      "lon": 13.03,
+      "radius_km": 4.5,
+      "tags": [
+        "geschichte",
+        "menschen-schicksale"
+      ],
+      "tone": "nüchtern",
+      "hook": "Lager Glasenbach: 30.000 internierte Nationalsozialisten, darunter Kesselring und Stangl",
+      "source_url": "https://de.wikipedia.org/wiki/Lager_Glasenbach",
+      "score": 8,
+      "text": "Im Süden von Salzburg lag nach dem Krieg ein Lager, das offiziell Camp Marcus W. Orr hieß, nach einem schwer verwundeten amerikanischen Soldaten. Die Salzburger sagten Lager Glasenbach, obwohl es gar nicht in Glasenbach lag. Die Amerikaner sperrten hier ein, wen sie für gefährlich hielten: Parteifunktionäre, SS-Männer, Kriegsverbrecher. Im Januar 1947 waren es über 8.000 Menschen, insgesamt rund 30.000. Unter ihnen Generalfeldmarschall Albert Kesselring und Franz Stangl, der Kommandant des Vernichtungslagers Treblinka. Die Versorgung war besser als draußen, wo die Menschen hungerten. Es gab einen Chor, Theater und Kurse. Die Verbände der KZ-Überlebenden protestierten. 1948 gingen die letzten Internierten. Manche gründeten später einen Verein, der die Haftzeit verklärte. Die letzte Baracke wurde 2016 abgerissen."
+    },
+    {
+      "slug": "a8-ns-sprengung-obersalzberg",
+      "title": "Sprengen gegen das Vergessen",
+      "place_name": "Obersalzberg",
+      "lat": 47.8265,
+      "lon": 12.5976,
+      "radius_km": 2.0,
+      "tags": [
+        "geschichte"
+      ],
+      "tone": "nachdenklich",
+      "hook": "1952 sprengt Bayern die Berghof-Ruine; seit 1999 erklärt die Dokumentation Obersalzberg",
+      "source_url": "https://de.wikipedia.org/wiki/Obersalzberg",
+      "score": 8,
+      "text": "Am 30. April 1952, auf den Tag sieben Jahre nach Hitlers Selbstmord, lässt der Freistaat Bayern auf dem Obersalzberg die Ruine des Berghofs sprengen. Auf dem Gelände werden Bäume gepflanzt. Auch die anderen Häuser der Parteiführung dort oben verschwinden. Niemand soll hier einen Ort zum Pilgern finden. Der Plan geht nur halb auf. Der Berg zieht trotzdem Besucher an, jahrzehntelang ohne jede Erklärung. Die Amerikaner nutzen ihn bis 1996 als Erholungsort für ihre Soldaten. 1999 eröffnet Bayern dort oben die Dokumentation Obersalzberg. Geplant hatte man mit 40.000 Besuchern im Jahr. Es kamen 170.000. Seit 2023 gibt es ein neues Gebäude und eine neue Ausstellung, und ein Teil der Bunker ist begehbar, die insgesamt gut sechs Kilometer Stollen haben. Statt zu sprengen, erklärt man heute."
+    }
+  ]
+}
