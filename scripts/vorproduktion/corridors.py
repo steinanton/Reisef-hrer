@@ -19,7 +19,8 @@ import json, math, pathlib, sys, time, urllib.parse, urllib.request
 
 CELL_LAT, CELL_LON = 0.06, 0.09
 UA = "ReisefuehrerPrototyp/0.1 (private Testinstallation)"
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS = ["https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"]
 REGIONS = {
     "BY": 'area["ISO3166-2"="DE-BY"]->.r;',
     "AT": 'area["ISO3166-1"="AT"][admin_level=2]->.r;',
@@ -40,7 +41,7 @@ TIER = {"motorway": 2, "trunk": 3, "pass": 4, "primary": 5, "area": 6}
 
 def overpass(q: str) -> dict:
     body = urllib.parse.urlencode({"data": q}).encode()
-    for attempt in range(6):
+    for attempt in range(16):
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             req = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
@@ -48,7 +49,7 @@ def overpass(q: str) -> dict:
                 return json.load(r)
         except Exception as e:  # noqa: BLE001
             print(f"  Overpass {url}: {e}, neuer Versuch", file=sys.stderr)
-            time.sleep(30 * (attempt + 1))
+            time.sleep(min(300, 20 * (attempt + 1)))
     raise SystemExit("Overpass nicht erreichbar")
 
 
