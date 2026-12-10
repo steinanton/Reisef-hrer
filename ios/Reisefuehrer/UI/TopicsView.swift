@@ -4,7 +4,7 @@ import SwiftUI
 struct TopicsView: View {
     @EnvironmentObject var trip: TripController
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("pauseMusic") private var pauseMusic = false
+    @AppStorage("pauseMusic") private var pauseMusic = true
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 

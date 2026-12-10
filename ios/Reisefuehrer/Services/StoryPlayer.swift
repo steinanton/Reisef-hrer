@@ -151,7 +151,7 @@ final class StoryPlayer: NSObject, ObservableObject {
         // Navigationsansagen anderer Apps ducken uns ihrerseits.
         // Einstellung „Musik pausieren“: Musik hält an und läuft danach weiter. Klappt das nicht
         // (iOS lässt es im Hintergrund nicht immer zu), wird die Musik wie sonst leiser gestellt.
-        if UserDefaults.standard.bool(forKey: "pauseMusic") {
+        if (UserDefaults.standard.object(forKey: "pauseMusic") as? Bool) ?? true {
             do {
                 try session.setCategory(.playback, mode: .spokenAudio, options: [])
                 try session.setActive(true)
