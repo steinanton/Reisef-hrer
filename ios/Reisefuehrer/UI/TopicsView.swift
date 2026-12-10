@@ -4,6 +4,7 @@ import SwiftUI
 struct TopicsView: View {
     @EnvironmentObject var trip: TripController
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("pauseMusic") private var pauseMusic = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -18,6 +19,18 @@ struct TopicsView: View {
                         }
                         .pickerStyle(.segmented)
                         Text(seriesHint).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .card(padding: 14)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Musik während einer Geschichte").font(Theme.title(20))
+                        Picker("Musik", selection: $pauseMusic) {
+                            Text("Leiser").tag(false)
+                            Text("Pausieren").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        Text(pauseMusic ? "Die Musik hält an, solange ich erzähle, und läuft danach weiter."
+                                        : "Die Musik läuft deutlich leiser weiter, solange ich erzähle.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     .card(padding: 14)
                     Text("Themen").font(Theme.title(20)).padding(.top, 4)

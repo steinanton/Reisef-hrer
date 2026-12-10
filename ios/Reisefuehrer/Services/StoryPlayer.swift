@@ -149,6 +149,17 @@ final class StoryPlayer: NSObject, ObservableObject {
     func activateSession() throws {
         // .spokenAudio + duckOthers: Musik wird leiser; Podcasts/Hörbücher pausieren.
         // Navigationsansagen anderer Apps ducken uns ihrerseits.
+        // Einstellung „Musik pausieren“: Musik hält an und läuft danach weiter. Klappt das nicht
+        // (iOS lässt es im Hintergrund nicht immer zu), wird die Musik wie sonst leiser gestellt.
+        if UserDefaults.standard.bool(forKey: "pauseMusic") {
+            do {
+                try session.setCategory(.playback, mode: .spokenAudio, options: [])
+                try session.setActive(true)
+                return
+            } catch {
+                print("Musik pausieren ging nicht, stelle leiser: \(error)")
+            }
+        }
         try session.setCategory(.playback, mode: .spokenAudio,
                                 options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try session.setActive(true)
