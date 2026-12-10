@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import MediaPlayer
+import os
 
 /// Spielt Geschichten nacheinander ab. Andere Audioquellen (Musik, Navigation)
 /// werden leiser gestellt statt gestoppt und laufen danach normal weiter.
@@ -39,6 +40,8 @@ final class StoryPlayer: NSObject, ObservableObject {
     }
 
     var isActive: Bool { current != nil }
+
+    private static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "audio")
 
     func enqueue(_ trigger: StoryTrigger, file: URL) {
         guard current?.id != trigger.storyId, !queue.contains(where: { $0.id == trigger.storyId }) else { return }
@@ -106,6 +109,8 @@ final class StoryPlayer: NSObject, ObservableObject {
     // MARK: - Ablauf
 
     private func playNext() {
+        let stale = queue.filter { Date.now.timeIntervalSince($0.queuedAt) > maxQueueAge }
+        for i in stale { Self.log.notice("VERWORFEN: \(i.trigger.storySlug, privacy: .public) (zu alt)") }
         queue.removeAll { Date.now.timeIntervalSince($0.queuedAt) > maxQueueAge }
         guard !queue.isEmpty else {
             current = nil
@@ -125,6 +130,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             current = item
             isPaused = false
             p.play()
+            Self.log.notice("START: \(item.trigger.storySlug, privacy: .public) Warteschlange \(self.queue.count, privacy: .public)")
             onStarted?(item.trigger)
             startProgressTimer()
             updateNowPlaying()
@@ -137,7 +143,10 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     private func finishCurrent(completed: Bool) {
         timer?.invalidate()
-        if let t = current?.trigger { onFinished?(t) }
+        if let t = current?.trigger {
+            Self.log.notice("ENDE: \(t.storySlug, privacy: .public) vollständig=\(completed, privacy: .public)")
+            onFinished?(t)
+        }
         player = nil
         progress = 0
         current = nil
