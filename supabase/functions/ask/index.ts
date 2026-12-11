@@ -5,16 +5,16 @@
 // „Erzähl mir mehr“: { more: true, story_id } – holt den Quellartikel dazu und erzählt ausführlicher weiter.
 // Anfrage:  { question, story_id?, lat?, lon?, course?, speed_kmh?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
 // Antwort:  { answer, audio_b64?, ms }
-// Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Tageslimit über LLM_CALLS_PER_DAY.
+// Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Kostendeckel gemeinsam mit der Pipeline (_shared/budget.ts).
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { TTS_VOICE } from "../_shared/tts.ts";
 import { placesAround } from "../_shared/wikipedia.ts";
+import { BudgetError, guardLlmBudget } from "../_shared/budget.ts";
 
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") ?? "claude-opus-5-5";
 const CHAT_TTS_MODEL = Deno.env.get("CHAT_TTS_MODEL") ?? "eleven_flash_v2_5";
-const LLM_CALLS_PER_DAY = Number(Deno.env.get("LLM_CALLS_PER_DAY") ?? 200);
 const TTS_CHARS_PER_DAY = Number(Deno.env.get("TTS_CHARS_PER_DAY") ?? 15_000);
 
 const SYSTEM = `Du bist die Stimme eines Audio-Reiseführers im Auto. Der Fahrer hat gerade eine Geschichte über einen Ort an seiner Strecke gehört und stellt eine Rückfrage per Sprache.
@@ -60,9 +60,12 @@ Deno.serve(async (req) => {
   });
   const t0 = Date.now();
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { count } = await db.from("generation_log").select("id", { count: "exact", head: true })
-    .eq("kind", "llm").gte("created_at", since);
-  if ((count ?? 0) >= LLM_CALLS_PER_DAY) return json({ error: "Tageslimit erreicht" }, 429);
+  try {
+    await guardLlmBudget(db);   // gemeinsamer Deckel mit der Pipeline
+  } catch (e) {
+    if (e instanceof BudgetError) return json({ error: e.message }, 429);
+    throw e;
+  }
 
   // Kontext: die Geschichte, um die es geht, und was sonst in der Nähe erzählt wird.
   let context = "";

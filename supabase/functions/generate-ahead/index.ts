@@ -15,6 +15,7 @@
 // Schutz: Header "x-pipeline-token" muss dem Secret PIPELINE_TOKEN entsprechen.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { guardLlmBudget } from "../_shared/budget.ts";
 import { cellCenter, cellOf, cellSearchRadius, distance } from "../_shared/geo.ts";
 import { planLookahead, Position, rankCandidates, triggerRadius } from "../_shared/plan.ts";
 import { articleText, placesAround } from "../_shared/wikipedia.ts";
@@ -23,7 +24,6 @@ import { audioHash, synthesize, TTS_MODEL, TTS_VOICE } from "../_shared/tts.ts";
 
 const MIN_SCORE = Number(Deno.env.get("MIN_SCORE") ?? 7);
 const TTS_CHARS_PER_DAY = Number(Deno.env.get("TTS_CHARS_PER_DAY") ?? 15_000);
-const LLM_CALLS_PER_DAY = Number(Deno.env.get("LLM_CALLS_PER_DAY") ?? 200);
 const MAX_CELLS_PER_CALL = 4;
 const SOURCE = "wikipedia-de";
 
@@ -296,10 +296,8 @@ async function runVoice(db: DB, body: any) {
 // ---------------------------------------------------------------------------------------------
 
 async function guardLlm(db: DB) {
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { count } = await db.from("generation_log").select("id", { count: "exact", head: true })
-    .eq("kind", "llm").gte("created_at", since);
-  if ((count ?? 0) >= LLM_CALLS_PER_DAY) throw new Error("Tageslimit für Claude-Aufrufe erreicht");
+  // Gemeinsamer Deckel mit „ask“: Aufrufe/Tag, Dollar/Tag, Dollar/Monat (siehe _shared/budget.ts).
+  await guardLlmBudget(db);
 }
 
 async function logLlm(db: DB, step: string, u: Usage, candidate: string | null, detail: Record<string, unknown>) {
