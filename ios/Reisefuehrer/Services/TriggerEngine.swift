@@ -11,14 +11,21 @@ struct TriggerEngine {
     var maxAccuracyBonus: Double = 100
 
     private(set) var lastFix: Fix?
+    /// Wirklich gehört (gespeichert, 6 h Sperre).
     private(set) var played: [UUID: Date] = [:]   // storyId -> Zeitpunkt
+    /// In dieser Fahrt schon ausgelöst, aber (noch) nicht gehört: nicht erneut auslösen,
+    /// aber auch nicht als gehört zählen.
+    private(set) var fired: [UUID: Date] = [:]
 
     init(played: [UUID: Date] = [:]) { self.played = played }
 
     mutating func markPlayed(_ storyId: UUID, at date: Date = .now) { played[storyId] = date }
-    mutating func resetPlayed() { played = [:] }
+    mutating func resetPlayed() { played = [:]; fired = [:] }
+    /// Ausgelöste, aber nicht gehörte Geschichte wieder freigeben.
+    mutating func release(_ storyId: UUID) { fired[storyId] = nil }
 
     func isCoolingDown(_ storyId: UUID, now: Date) -> Bool {
+        if let f = fired[storyId], now.timeIntervalSince(f) < cooldown { return true }
         guard let t = played[storyId] else { return false }
         return now.timeIntervalSince(t) < cooldown
     }
@@ -53,7 +60,7 @@ struct TriggerEngine {
         // Je Geschichte nur einmal, auch wenn sie mehrere Trigger hat.
         var seen = Set<UUID>()
         let unique = result.filter { seen.insert($0.storyId).inserted }
-        for t in unique { played[t.storyId] = fix.timestamp }
+        for t in unique { fired[t.storyId] = fix.timestamp }
         return unique
     }
 

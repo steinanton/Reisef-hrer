@@ -28,6 +28,20 @@ final class TriggerEngineTests: XCTestCase {
         XCTAssertTrue(e.update(with: Fix(lat: t.lat, lon: t.lon, course: 90, speed: 30), triggers: [t]).isEmpty)
     }
 
+    func testFiredIsNotHeard() {
+        // Ausgelöst heißt nicht gehört: erst markPlayed zählt, release gibt wieder frei.
+        var e = TriggerEngine()
+        let t = trigger()
+        let fix = Fix(lat: t.lat, lon: t.lon, course: 90, speed: 30)
+        XCTAssertEqual(e.update(with: fix, triggers: [t]).count, 1)
+        XCTAssertNil(e.played[t.storyId])
+        e.release(t.storyId)
+        XCTAssertEqual(e.update(with: fix, triggers: [t]).count, 1)
+        e.markPlayed(t.storyId)
+        e.release(t.storyId)
+        XCTAssertTrue(e.update(with: fix, triggers: [t]).isEmpty)
+    }
+
     func testCatchesTriggerBetweenSparseFixes() {
         // Zwei Messungen 1,5 km auseinander, der Punkt liegt dazwischen.
         var e = TriggerEngine()

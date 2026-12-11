@@ -22,8 +22,15 @@ final class StoryPlayer: NSObject, ObservableObject {
     @Published private(set) var duration: TimeInterval = 0
 
     /// Geschichten, die länger als das in der Warteschlange stehen, passen nicht mehr zum Ort.
-    var maxQueueAge: TimeInterval = 4 * 60
+    var maxQueueAge: TimeInterval = 15 * 60
+    /// Von iOS unterbrochen (Navi-Ansage, Anruf, andere App) und noch nicht fortgesetzt.
+    private var pausedByInterruption = false
+    private var interruptionWatchdog: Task<Void, Never>?
     var onFinished: ((StoryTrigger) -> Void)?
+    /// Geschichte gilt als gehört: zu Ende gespielt, zu mindestens 75 % gehört oder bewusst übersprungen.
+    var onHeard: ((StoryTrigger) -> Void)?
+    /// Geschichte wurde nicht gespielt (zu lange in der Warteschlange, Datei defekt).
+    var onDropped: ((StoryTrigger) -> Void)?
     var onStarted: ((StoryTrigger) -> Void)?
     /// Daumen hoch/runter vom Sperrbildschirm, Lenkrad oder CarPlay.
     var onVote: ((Int) -> Void)?
@@ -87,13 +94,16 @@ final class StoryPlayer: NSObject, ObservableObject {
     }
 
     func skip() {
+        if let t = current?.trigger { onHeard?(t) }   // bewusst übersprungen zählt als gehört
         player?.stop()
         finishCurrent(completed: false)
     }
 
     func togglePause() {
         guard let player else { return }
-        if player.isPlaying { player.pause(); isPaused = true } else { player.play(); isPaused = false }
+        pausedByInterruption = false
+        interruptionWatchdog?.cancel()
+        if player.isPlaying { player.pause(); isPaused = true } else { try? activateSession(); player.play(); isPaused = false }
         updateNowPlaying()
     }
 
@@ -110,7 +120,10 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     private func playNext() {
         let stale = queue.filter { Date.now.timeIntervalSince($0.queuedAt) > maxQueueAge }
-        for i in stale { Self.log.notice("VERWORFEN: \(i.trigger.storySlug, privacy: .public) (zu alt)") }
+        for i in stale {
+            Self.log.notice("VERWORFEN: \(i.trigger.storySlug, privacy: .public) (zu alt)")
+            onDropped?(i.trigger)
+        }
         queue.removeAll { Date.now.timeIntervalSince($0.queuedAt) > maxQueueAge }
         guard !queue.isEmpty else {
             current = nil
@@ -136,6 +149,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             updateNowPlaying()
         } catch {
             print("Abspielen fehlgeschlagen: \(error)")
+            onDropped?(item.trigger)
             current = nil
             playNext()
         }
@@ -143,8 +157,11 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     private func finishCurrent(completed: Bool) {
         timer?.invalidate()
+        interruptionWatchdog?.cancel()
+        pausedByInterruption = false
         if let t = current?.trigger {
             Self.log.notice("ENDE: \(t.storySlug, privacy: .public) vollständig=\(completed, privacy: .public)")
+            if completed || progress >= 0.75 { onHeard?(t) }
             onFinished?(t)
         }
         player = nil
@@ -155,12 +172,12 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     // MARK: - Audio-Session
 
-    func activateSession() throws {
+    func activateSession(forceMix: Bool = false) throws {
         // .spokenAudio + duckOthers: Musik wird leiser; Podcasts/Hörbücher pausieren.
         // Navigationsansagen anderer Apps ducken uns ihrerseits.
         // Einstellung „Musik pausieren“: Musik hält an und läuft danach weiter. Klappt das nicht
         // (iOS lässt es im Hintergrund nicht immer zu), wird die Musik wie sonst leiser gestellt.
-        if (UserDefaults.standard.object(forKey: "pauseMusic") as? Bool) ?? true {
+        if !forceMix, (UserDefaults.standard.object(forKey: "pauseMusic") as? Bool) ?? true {
             do {
                 try session.setCategory(.playback, mode: .spokenAudio, options: [])
                 try session.setActive(true)
@@ -185,18 +202,44 @@ final class StoryPlayer: NSObject, ObservableObject {
         Task { @MainActor in
             switch type {
             case .began:
+                guard current != nil else { break }
+                if !isPaused { pausedByInterruption = true }
                 isPaused = true
+                // Kommt kein Ende (z. B. Musik-App hat übernommen), nach 20 s gemischt weiterspielen,
+                // statt dass die Warteschlange stehen bleibt.
+                interruptionWatchdog?.cancel()
+                interruptionWatchdog = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(20))
+                    guard !Task.isCancelled, let self, self.pausedByInterruption else { return }
+                    self.resumeFromInterruption(forceMix: true)
+                }
             case .ended:
-                let opts = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init) ?? []
-                if opts.contains(.shouldResume), let player {
-                    try? activateSession()
-                    player.play()
-                    isPaused = false
+                // Auch ohne „shouldResume“ weiterspielen, wenn iOS uns unterbrochen hat
+                // (Navi-Ansagen setzen das Flag oft nicht).
+                if pausedByInterruption {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    resumeFromInterruption(forceMix: false)
                 }
             @unknown default: break
             }
             updateNowPlaying()
         }
+    }
+
+    private func resumeFromInterruption(forceMix: Bool) {
+        interruptionWatchdog?.cancel()
+        guard let player, pausedByInterruption else { return }
+        do {
+            try activateSession(forceMix: forceMix)
+        } catch {
+            try? activateSession(forceMix: true)
+        }
+        if player.play() {
+            pausedByInterruption = false
+            isPaused = false
+            Self.log.notice("FORTGESETZT nach Unterbrechung (gemischt=\(forceMix, privacy: .public))")
+        }
+        updateNowPlaying()
     }
 
     private func startProgressTimer() {

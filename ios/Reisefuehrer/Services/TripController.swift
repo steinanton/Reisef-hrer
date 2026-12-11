@@ -65,6 +65,8 @@ final class TripController: ObservableObject {
         if api == nil { errorText = "Supabase-Key fehlt (ios/Config/Local.xcconfig)." }
         player.onStarted = { [weak self] t in self?.lastStory = t }
         player.onFinished = { [weak self] t in self?.lastStory = t }
+        player.onHeard = { [weak self] t in self?.markHeard(t) }
+        player.onDropped = { t in Self.log.notice("NICHT GESPIELT: \(t.storySlug, privacy: .public)") }
         player.onVote = { [weak self] v in self?.vote(v) }
     }
 
@@ -152,9 +154,6 @@ final class TripController: ObservableObject {
     func listenNow(_ trigger: StoryTrigger) async {
         do {
             let file = try await audioFile(for: trigger)
-            engine.markPlayed(trigger.storyId, at: .now)
-            playedStoryIds.insert(trigger.storyId)
-            if mode != .simulating { persistPlayed() }
             player.playNow(trigger, file: file)
         } catch {
             errorText = "Audio nicht geladen: \(error.localizedDescription)"
@@ -254,9 +253,6 @@ final class TripController: ObservableObject {
         }
         do {
             let file = try await audioFile(for: best)
-            engine.markPlayed(best.storyId, at: .now)
-            playedStoryIds.insert(best.storyId)
-            if mode == .driving { persistPlayed() }
             player.playNow(best, file: file)
         } catch {
             errorText = "Audio nicht geladen: \(error.localizedDescription)"
@@ -269,6 +265,13 @@ final class TripController: ObservableObject {
             try? await Task.sleep(for: .seconds(3))
             if toast == text { toast = nil }
         }
+    }
+
+    /// Erst wenn eine Geschichte wirklich gehört wurde, gilt sie als gehört (Häkchen, 6 h Sperre).
+    private func markHeard(_ t: StoryTrigger) {
+        engine.markPlayed(t.storyId, at: .now)
+        playedStoryIds.insert(t.storyId)
+        if mode != .simulating { persistPlayed() }
     }
 
     func resetPlayed() {
@@ -290,8 +293,6 @@ final class TripController: ObservableObject {
         for t in fired {
             Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
         }
-        playedStoryIds.formUnion(fired.map(\.storyId))
-        if mode == .driving { persistPlayed() }
         for t in fired {
             Task {
                 do {
@@ -299,6 +300,7 @@ final class TripController: ObservableObject {
                     player.enqueue(t, file: file)
                 } catch {
                     errorText = "Audio für „\(t.title)“ nicht geladen."
+                    engine.release(t.storyId)   // beim nächsten Standort noch einmal versuchen
                 }
             }
         }
