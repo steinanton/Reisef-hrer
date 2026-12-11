@@ -5,7 +5,8 @@
 
 Schreibt OUTDIR/pakete/<id>.json.gz, Paket für Paket in der Reihenfolge von packages.json.
 Fertige Pakete werden übersprungen, also jederzeit abbrech- und wiederaufnehmbar.
-Gleiche Abfragen wie die Pipeline (supabase/functions/_shared/wikipedia.ts), damit die Daten passen.
+Ortssuche wie die Pipeline (supabase/functions/_shared/wikipedia.ts); Artikeltexte gebündelt (20 je Anfrage)
+als Wikitext, grob in Klartext umgewandelt. Fehler einzelner Zellen/Texte brechen den Lauf nicht ab.
 """
 import argparse, gzip, json, math, pathlib, re, sys, time, urllib.parse, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +15,7 @@ API = "https://de.wikipedia.org/w/api.php"
 UA = "ReisefuehrerPrototyp/0.1 (private Testinstallation; Geschichten zu Orten an der Strecke)"
 CELL_LAT, CELL_LON = 0.06, 0.09
 MAX_CHARS = 24_000
+
 
 
 def call(params: dict) -> dict:
@@ -69,17 +71,67 @@ def places_in_cell(cell: str) -> list:
     return out
 
 
-def article(pageid: int) -> dict:
-    data = call({"action": "query", "pageids": str(pageid), "prop": "extracts|info", "explaintext": "1",
-                 "exsectionformat": "plain", "inprop": "url"})
-    p = ((data.get("query") or {}).get("pages") or [{}])[0]
-    text = p.get("extract") or ""
-    m = re.search(r"\n(Literatur|Weblinks|Einzelnachweise|Anmerkungen|Quellen)\n", text)
+SECTION_END = re.compile(r"\n=+\s*(Literatur|Weblinks|Einzelnachweise|Anmerkungen|Quellen|Siehe auch)\s*=+", re.I)
+
+
+def wikitext_to_text(w: str) -> str:
+    """Grobe Umwandlung Wikitext -> Klartext (für das Lesen durch Claude genügt das)."""
+    w = re.sub(r"<!--.*?-->", "", w, flags=re.S)
+    w = re.sub(r"<ref[^>/]*/>", "", w)
+    w = re.sub(r"<ref[^>]*>.*?</ref>", "", w, flags=re.S)
+    m = SECTION_END.search(w)
     if m:
-        text = text[:m.start()]
-    if len(text) > MAX_CHARS:
-        text = text[:MAX_CHARS] + "\n[… Artikel hier gekürzt]"
-    return {"text": text, "url": p.get("fullurl") or f"https://de.wikipedia.org/?curid={pageid}"}
+        w = w[:m.start()]
+    for _ in range(20):  # Vorlagen von innen nach außen
+        w2 = re.sub(r"\{\{[^{}]*\}\}", "", w)
+        if w2 == w:
+            break
+        w = w2
+    w = re.sub(r"\{\|.*?\|\}", "", w, flags=re.S)
+    for _ in range(10):
+        w2 = re.sub(r"\[\[(?:Datei|Bild|File|Image|Kategorie|Category):[^\[\]]*\]\]", "", w, flags=re.I)
+        w2 = re.sub(r"\[\[[^\[\]|]*\|([^\[\]]*)\]\]", r"\1", w2)
+        w2 = re.sub(r"\[\[([^\[\]|]*)\]\]", r"\1", w2)
+        if w2 == w:
+            break
+        w = w2
+    w = re.sub(r"\[https?://\S+\s([^\]]*)\]", r"\1", w)
+    w = re.sub(r"\[https?://\S+\]", "", w)
+    w = re.sub(r"<[^>]+>", "", w)
+    w = re.sub(r"'{2,}", "", w)
+    w = re.sub(r"^(=+)\s*(.*?)\s*\1\s*$", r"\n\2", w, flags=re.M)
+    w = re.sub(r"^__\w+__$", "", w, flags=re.M)
+    w = re.sub(r"\n{3,}", "\n\n", w).strip()
+    if len(w) > MAX_CHARS:
+        w = w[:MAX_CHARS] + "\n[… Artikel hier gekürzt]"
+    return w
+
+
+def articles(pageids: list) -> dict:
+    """Artikeltexte für bis zu 20 Seiten in einer Anfrage (Wikitext, grob in Klartext umgewandelt)."""
+    out = {}
+    try:
+        data = call({"action": "query", "pageids": "|".join(map(str, pageids)), "prop": "revisions|info",
+                     "rvprop": "content", "rvslots": "main", "inprop": "url"})
+    except Exception as e:  # noqa: BLE001  Paket trotzdem weiterführen, diese Texte fehlen dann
+        print(f"  Texte fehlen ({len(pageids)} Seiten): {e}", flush=True)
+        return out
+    for p in (data.get("query") or {}).get("pages", []):
+        revs = p.get("revisions") or []
+        if not revs:
+            continue
+        wt = ((revs[0].get("slots") or {}).get("main") or {}).get("content", "")
+        out[p["pageid"]] = {"text": wikitext_to_text(wt),
+                            "url": p.get("fullurl") or f"https://de.wikipedia.org/?curid={p['pageid']}"}
+    return out
+
+
+def safe_places(cell: str) -> list:
+    try:
+        return places_in_cell(cell)
+    except Exception as e:  # noqa: BLE001
+        print(f"  Zelle {cell} übersprungen: {e}", flush=True)
+        return None
 
 
 def main():
@@ -105,9 +157,14 @@ def main():
             if f.exists():
                 done += 1
                 continue
-            cells = list(pool.map(places_in_cell, pk["cells"]))
-            need = [p for places in cells for p in places if p["length"] >= args.min_bytes]
-            texts = dict(zip([p["pageid"] for p in need], pool.map(lambda p: article(p["pageid"]), need)))
+            cells = list(pool.map(safe_places, pk["cells"]))
+            if any(c is None for c in cells):
+                print(f"  {pk['id']}: Zelle fehlgeschlagen, Paket später erneut", flush=True)
+                continue
+            need = [p["pageid"] for places in cells for p in places if p["length"] >= args.min_bytes]
+            texts = {}
+            for part in pool.map(articles, [need[i:i + 20] for i in range(0, len(need), 20)]):
+                texts.update(part)
             for places in cells:
                 for p in places:
                     if p["pageid"] in texts:
