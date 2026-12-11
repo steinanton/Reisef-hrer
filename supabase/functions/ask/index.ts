@@ -86,28 +86,31 @@ Deno.serve(async (req) => {
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     context += `Standort des Autos: ${lat.toFixed(4)}, ${lon.toFixed(4)}\n`;
     const course = Number(body.course);
-    if (Number.isFinite(course) && course >= 0) {
+    const hasCourse = Number.isFinite(course) && course >= 0;
+    if (hasCourse) {
       context += `Fahrtrichtung: ${Math.round(course)} Grad (${himmelsrichtung(course)})` +
         (Number.isFinite(Number(body.speed_kmh)) ? `, ${Math.round(Number(body.speed_kmh))} km/h` : "") + "\n";
-      try {
-        const around = await placesAround(lat, lon, 8000);
-        const rows = around.map((p) => {
-          const d = distM(lat, lon, p.lat, p.lon);
-          const rel = norm(bearing(lat, lon, p.lat, p.lon) - course);
-          return { p, d, rel };
-        })
-          // Was man gerade sehen kann: nicht weit hinten, eher größere Artikel zuerst.
-          .filter((x) => Math.abs(x.rel) <= 135 || x.d < 800)
-          .sort((a, b) => (a.d / 1000 - Math.log10(a.p.length + 10)) - (b.d / 1000 - Math.log10(b.p.length + 10)))
-          .slice(0, 30);
-        if (rows.length) {
-          context += "<umgebung>\n" + rows.map((x) =>
-            `${x.p.title}${x.p.description ? ` (${x.p.description})` : ""}: ${seite(x.rel)}, ${(x.d / 1000).toFixed(1).replace(".", ",")} km`
-          ).join("\n") + "\n</umgebung>\n";
-        }
-      } catch (e) {
-        console.error("Wikipedia", String(e).slice(0, 200));
+    } else {
+      context += "Fahrtrichtung unbekannt (steht oder fährt langsam); Seiten nur als Himmelsrichtung.\n";
+    }
+    try {
+      const around = await placesAround(lat, lon, 8000);
+      const rows = around.map((p) => {
+        const d = distM(lat, lon, p.lat, p.lon);
+        const b = bearing(lat, lon, p.lat, p.lon);
+        return { p, d, rel: hasCourse ? norm(b - course) : 0, b };
+      })
+        // Was man gerade sehen kann: nicht weit hinten, eher größere Artikel zuerst.
+        .filter((x) => !hasCourse || Math.abs(x.rel) <= 135 || x.d < 800)
+        .sort((a, b) => (a.d / 1000 - Math.log10(a.p.length + 10)) - (b.d / 1000 - Math.log10(b.p.length + 10)))
+        .slice(0, 30);
+      if (rows.length) {
+        context += "<umgebung>\n" + rows.map((x) =>
+          `${x.p.title}${x.p.description ? ` (${x.p.description})` : ""}: ${hasCourse ? seite(x.rel) : `Richtung ${himmelsrichtung(x.b)}`}, ${(x.d / 1000).toFixed(1).replace(".", ",")} km`
+        ).join("\n") + "\n</umgebung>\n";
       }
+    } catch (e) {
+      console.error("Wikipedia", String(e).slice(0, 200));
     }
     const { data: near } = await db.rpc("pipeline_stories_near", { p_lat: lat, p_lon: lon, p_radius_m: 15000 });
     if (near?.length) {

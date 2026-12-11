@@ -321,8 +321,15 @@ final class TripController: ObservableObject {
             .filter { Geo.distance(f.lat, f.lon, $0.0.lat, $0.0.lon) < 25_000 }
             .sorted { $0.1 < $1.1 }
         guard let best = ranked.first?.0 else {
-            flash("Hier in der Nähe habe ich gerade keine neue Geschichte.")
+            // Keine fertige, ungehörte Geschichte: live etwas zum Ort erzählen (Claude + Wikipedia-Umgebung)
+            // und unterwegs die Pipeline anstoßen, damit bald echte Geschichten da sind.
             if mode == .driving { Task { await askPipeline(f, force: true) } }
+            if assistant.isAvailable, assistant.state == .idle {
+                flash("Ich schaue, was es hier gibt …")
+                await assistant.send("Was ist hier in der Nähe interessant? Erzähl mir die spannendste Geschichte zu diesem Ort oder dem, was ich gerade sehe. Gibt es eine fertige Geschichte in der Liste, die ich noch nicht kenne, spiel sie ab.")
+            } else {
+                flash("Hier in der Nähe habe ich gerade keine neue Geschichte.")
+            }
             return
         }
         do {
