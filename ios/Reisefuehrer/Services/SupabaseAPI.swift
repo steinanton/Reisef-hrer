@@ -52,7 +52,6 @@ struct SupabaseAPI {
         var body: [String: Any] = ["lat": lat, "lon": lon]
         if let course { body["course"] = course }
         if let speedKmh { body["speed_kmh"] = speedKmh }
-        if more { body["more"] = true }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req.timeoutInterval = 170
         let (data, resp) = try await URLSession.shared.data(for: req)
