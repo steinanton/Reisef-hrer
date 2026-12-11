@@ -5,7 +5,7 @@ Nur Texte, keine Vertonung. Kein Netz nötig: Alles steht im Paket.
 
 ## Eingabe
 
-`/mnt/project-files/vorproduktion/pakete/<ID>.json.gz` (gzip-JSON):
+`/mnt/project-files/vorproduktion/pakete/<ID>.json.gz` (gzip-JSON; IDs T… = Bayern/Österreich/Schweiz, D… = übriges Deutschland):
 `{id, tier, cells: [{cell, lat, lon, region, refs, places: [{pageid, title, description, lat, lon, length, text?, url?}]}]}`
 `text` ist der Wikipedia-Artikel als Klartext (nur bei Artikeln ab ~2.500 Bytes).
 
@@ -21,6 +21,11 @@ Lies vor dem ersten Paket (Kopien in `/mnt/project-files/vorproduktion/maßstab/
 Kurz: eine einzige packende Geschichte pro Ort, Einstieg mitten hinein, gesprochene kurze Sätze, Pointe am Ende.
 Nur Tatsachen aus dem Artikel. Nie „links/rechts/gleich siehst du“ (Auslöser ist ein Kreis ohne Fahrtrichtung).
 Mindestens Punktzahl 7, sonst schweigen. Die meisten Orte haben keine Geschichte, das ist in Ordnung.
+
+Rechtlich wichtig (Wikipedia steht unter CC BY-SA): Übernimm nur Tatsachen, nie Formulierungen.
+Keine Sätze oder Satzteile aus dem Artikel abschreiben oder eng umformulieren; erzähle frei in eigenen Worten,
+mit eigener Dramaturgie. Wörtliche Zitate nur, wenn sie im Artikel als Zitat einer historischen Person stehen und kurz sind.
+`source_url` immer angeben (für die Quellenangabe in der App).
 
 ## Ablauf je Zelle
 

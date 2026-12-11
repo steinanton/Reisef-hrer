@@ -12,7 +12,9 @@ Stufen (kleiner = zuerst):
   5  Bundes-/Hauptstraßen (primary)
   6  gesamte Fläche: jede übrige Zelle mit einem Ort (OSM place=city/town/village/hamlet)
 
-  python3 corridors.py OUTDIR          -> OUTDIR/cells.json, OUTDIR/packages.json
+  python3 corridors.py OUTDIR          -> OUTDIR/cells.json, OUTDIR/packages.json   (BY, AT, CH)
+  python3 corridors.py OUTDIR-DE --regions DE --exclude OUTDIR/cells.json --prefix D
+      übriges Deutschland, ohne die Zellen, die schon in OUTDIR liegen; Paket-IDs D2-…
 Nur Standardbibliothek. Zwischenergebnisse von Overpass werden in OUTDIR/osm/ gecacht.
 """
 import json, math, pathlib, sys, time, urllib.parse, urllib.request
@@ -25,6 +27,7 @@ REGIONS = {
     "BY": 'area["ISO3166-2"="DE-BY"]->.r;',
     "AT": 'area["ISO3166-1"="AT"][admin_level=2]->.r;',
     "CH": 'area["ISO3166-1"="CH"][admin_level=2]->.r;',
+    "DE": 'area["ISO3166-1"="DE"][admin_level=2]->.r;',
 }
 TIER1 = {("BY", "A 8"), ("BY", "A 95"), ("BY", "A 952"), ("BY", "A 93"),
          ("AT", "A12"), ("AT", "A13"), ("AT", "A10"), ("AT", "A 12"), ("AT", "A 13"), ("AT", "A 10")}
@@ -127,10 +130,18 @@ def morton(c):
 
 
 def main():
-    outdir = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "vorproduktion").resolve()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("outdir")
+    ap.add_argument("--regions", default="BY,AT,CH")
+    ap.add_argument("--exclude", help="cells.json eines früheren Laufs, dessen Zellen ausgelassen werden")
+    ap.add_argument("--prefix", default="T")
+    args = ap.parse_args()
+    outdir = pathlib.Path(args.outdir).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
+    exclude = {c["cell"] for c in json.loads(pathlib.Path(args.exclude).read_text())} if args.exclude else set()
     cells: dict[str, dict] = {}
-    for region in REGIONS:
+    for region in args.regions.split(","):
         for kind in QUERIES:
             ways = fetch(outdir, region, kind)
             for w in ways:
@@ -140,7 +151,7 @@ def main():
                     tier = 1
                 for lat, lon in sample(w["geom"]):
                     near = cells_near(lat, lon, CORRIDOR_M[kind]) if CORRIDOR_M[kind] else {cell_of(lat, lon)}
-                    for c in near:
+                    for c in near - exclude:
                         e = cells.setdefault(c, {"cell": c, "tier": tier, "region": region, "refs": set()})
                         e["tier"] = min(e["tier"], tier)
                         e["refs"].update(refs[:3])
@@ -158,7 +169,7 @@ def main():
     for tier in sorted({c["tier"] for c in out}):
         tc = [c for c in out if c["tier"] == tier]
         for i in range(0, len(tc), 10):
-            packages.append({"id": f"T{tier}-{len(packages) + 1:04d}", "tier": tier,
+            packages.append({"id": f"{args.prefix}{tier}-{len(packages) + 1:04d}", "tier": tier,
                              "cells": [c["cell"] for c in tc[i:i + 10]]})
     (outdir / "packages.json").write_text(json.dumps(packages, indent=0))
     by_tier = {}
