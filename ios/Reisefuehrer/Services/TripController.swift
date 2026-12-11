@@ -83,6 +83,16 @@ final class TripController: ObservableObject {
         }
         a.onBegin = { [weak self] in self?.player.pauseForInterruption() }
         a.onEnd = { [weak self] in self?.player.resumeAfterInterruption() }
+        a.onPlayStory = { [weak self] id in
+            guard let self else { return }
+            Task {
+                if let t = self.triggers.first(where: { $0.storyId == id }) {
+                    await self.listenNow(t)
+                } else {
+                    self.flash("Diese Geschichte habe ich gerade nicht geladen.")
+                }
+            }
+        }
         a.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         return a
     }

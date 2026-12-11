@@ -14,7 +14,8 @@ import { placesAround } from "../_shared/wikipedia.ts";
 import { BudgetError, guardLlmBudget } from "../_shared/budget.ts";
 
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") ?? "claude-opus-5-5";
-const CHAT_TTS_MODEL = Deno.env.get("CHAT_TTS_MODEL") ?? "eleven_flash_v2_5";
+// Gleiche Klangfarbe wie die Geschichten (v4), in der schnelleren Turbo-Variante.
+const CHAT_TTS_MODEL = Deno.env.get("CHAT_TTS_MODEL") ?? "eleven_v4_turbo";
 const TTS_CHARS_PER_DAY = Number(Deno.env.get("TTS_CHARS_PER_DAY") ?? 15_000);
 
 const SYSTEM = `Du bist die Stimme eines Audio-Reiseführers im Auto. Der Fahrer hat gerade eine Geschichte über einen Ort an seiner Strecke gehört und stellt eine Rückfrage per Sprache.
@@ -22,6 +23,7 @@ Antworte auf Deutsch, gesprochen, in zwei bis vier kurzen Sätzen. Keine Aufzäh
 Stütze dich auf die Geschichte und dein Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich, statt zu raten. Erfinde keine Zahlen, Namen oder Daten.
 Der Fahrer soll sich auf die Straße konzentrieren: keine Rückfragen, außer die Frage ist wirklich unverständlich. Keine Wegbeschreibungen, für Navigation ist die Navi-App da.
 Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.
+Du kannst eine der fertigen Geschichten aus dem Kontext abspielen lassen: Schreib dafür ganz am Ende deiner Antwort in eine eigene Zeile [SPIELE:<id>] mit der id aus der Liste. Tu das nur, wenn der Fahrer es will (zum Beispiel „ja“ auf dein Angebot oder „erzähl mir die Geschichte“), und sag dann nur kurz, dass sie gleich kommt. Biete nie an, etwas abzuspielen, das nicht in dieser Liste steht.
 Fragt der Fahrer nach etwas, das er gerade sieht („was ist das da rechts“, „der Berg vor mir“), nutze die Liste <umgebung>: Sie nennt Orte mit Wikipedia-Artikel und wo sie von ihm aus liegen (rechts, links, vorne, hinten, Entfernung). Nimm den plausibelsten Treffer: nahe und große Dinge wie Berge, Seen, Burgen, Kirchen, Orte zuerst. Nenne ihn und erzähl etwas Interessantes dazu. Ist es unklar, nenne die zwei wahrscheinlichsten und sag, dass du es nicht sicher weißt.`;
 
 const MORE = `Der Fahrer hat „Erzähl mir mehr“ gedrückt. Hol jetzt weiter aus: Erzähle die Geschichte fort und gib mehr Zusammenhang, also Vorgeschichte, Hintergründe, was danach geschah und was davon heute noch zu sehen ist.
@@ -109,7 +111,11 @@ Deno.serve(async (req) => {
     }
     const { data: near } = await db.rpc("pipeline_stories_near", { p_lat: lat, p_lon: lon, p_radius_m: 15000 });
     if (near?.length) {
-      context += `Weitere Geschichten in der Nähe: ${near.slice(0, 12).map((n: any) => `${n.title} (${n.place_name})`).join("; ")}\n`;
+      const ready = near.filter((n: any) => n.status === "published").slice(0, 12);
+      if (ready.length) {
+        context += `Fertige Geschichten in der Nähe, die die App abspielen kann:\n` +
+          ready.map((n: any) => `[${n.story_id}] ${n.title} (${n.place_name})`).join("\n") + "\n";
+      }
     }
   }
 
@@ -151,7 +157,10 @@ Deno.serve(async (req) => {
     if (e instanceof Anthropic.APIError) return json({ error: `Claude: ${e.status ?? ""} ${e.message}`.trim() }, 502);
     throw e;
   }
-  if (!answer) answer = "Das habe ich leider nicht verstanden.";
+  // Abspiel-Wunsch herauslösen, damit er nicht vorgelesen wird.
+  let play_story_id: string | undefined;
+  answer = answer.replace(/\[SPIELE:\s*([0-9a-f-]{36})\s*\]/i, (_m, id) => { play_story_id = id; return ""; }).trim();
+  if (!answer) answer = play_story_id ? "Gern, hier kommt sie." : "Das habe ich leider nicht verstanden.";
 
   // Vertonen (schnelles Modell, nicht gecacht: jede Antwort ist einmalig).
   let audio_b64: string | undefined;
@@ -177,7 +186,7 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ answer, audio_b64, ms: Date.now() - t0 });
+  return json({ answer, audio_b64, play_story_id, ms: Date.now() - t0 });
 });
 
 function distM(lat1: number, lon1: number, lat2: number, lon2: number): number {

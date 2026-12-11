@@ -84,12 +84,13 @@ struct SupabaseAPI {
         let answer: String?
         let audioB64: String?
         let error: String?
-        enum CodingKeys: String, CodingKey { case answer, audioB64 = "audio_b64", error }
+        let playStoryId: UUID?
+        enum CodingKeys: String, CodingKey { case answer, audioB64 = "audio_b64", error, playStoryId = "play_story_id" }
     }
 
     /// Rückfrage im Sprachchat. Antwort als Text und (wenn möglich) als MP3.
     func ask(question: String, storyId: UUID?, lat: Double?, lon: Double?, course: Double? = nil, speedKmh: Double? = nil,
-             more: Bool = false, history: [ChatTurn]) async throws -> (text: String, audio: Data?) {
+             more: Bool = false, history: [ChatTurn]) async throws -> (text: String, audio: Data?, playStoryId: UUID?) {
         var req = URLRequest(url: baseURL.appending(path: "functions/v1/ask"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -110,7 +111,7 @@ struct SupabaseAPI {
             throw NSError(domain: "Chat", code: (resp as? HTTPURLResponse)?.statusCode ?? -1,
                           userInfo: [NSLocalizedDescriptionKey: r?.error ?? String(data: data.prefix(200), encoding: .utf8) ?? "?"])
         }
-        return (text, r?.audioB64.flatMap { Data(base64Encoded: $0) })
+        return (text, r?.audioB64.flatMap { Data(base64Encoded: $0) }, r?.playStoryId)
     }
 
     struct StoryDetails: Decodable {

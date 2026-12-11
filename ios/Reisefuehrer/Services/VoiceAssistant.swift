@@ -25,6 +25,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
     var context: () -> Context = { Context() }
     var onBegin: () -> Void = {}
     var onEnd: () -> Void = {}
+    /// Der Chat möchte eine Geschichte abspielen (nach der gesprochenen Antwort).
+    var onPlayStory: (UUID) -> Void = { _ in }
+    private var pendingPlay: UUID?
 
     private let api: SupabaseAPI?
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "de-DE"))
@@ -53,6 +56,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     func cancel() {
+        pendingPlay = nil
         guard state != .idle else { return }
         stopRecognition()
         player?.stop(); player = nil
@@ -163,6 +167,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             let r = try await api.ask(question: question, storyId: ctx.storyId, lat: ctx.lat, lon: ctx.lon,
                                       course: ctx.course, speedKmh: ctx.speedKmh, more: more, history: Array(history))
             messages.append(Message(fromUser: false, text: r.text))
+            pendingPlay = r.playStoryId
             speak(r.text, audio: r.audio)
         } catch {
             errorText = "Keine Antwort: \(error.localizedDescription)"
@@ -190,6 +195,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
         state = .idle
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         onEnd()
+        if let id = pendingPlay {
+            pendingPlay = nil
+            onPlayStory(id)
+        }
     }
 
     private static func requestPermissions() async -> Bool {
