@@ -9,6 +9,11 @@ struct TriggerEngine {
     var minSpeedForCourse: Double = 3
     /// Größte berücksichtigte GPS-Ungenauigkeit in Metern.
     var maxAccuracyBonus: Double = 100
+    /// Kreis-Auslöser (ohne Fahrtrichtung, Punkt = Ort): erst erzählen, wenn der Ort nah vor dir liegt
+    /// oder schräg seitlich, damit die Ansage „rechts/links“ stimmt; nie, wenn er schon hinter dir ist.
+    var circleNear: Double = 1_500
+    var circleMinAngle: Double = 40
+    var circleMaxAngle: Double = 115
 
     private(set) var lastFix: Fix?
     /// Wirklich gehört (gespeichert, 6 h Sperre).
@@ -53,6 +58,11 @@ struct TriggerEngine {
             guard d <= reach else { continue }
             if let b = t.bearingDeg {
                 guard let h = heading, Geo.angleDiff(h, Double(b)) <= Double(t.bearingToleranceDeg) else { continue }
+            } else if let h = heading {
+                // Wo liegt der Ort, von hier aus gesehen?
+                let rel = Geo.angleDiff(h, Geo.bearing(fix.lat, fix.lon, t.lat, t.lon))
+                let here = Geo.distance(fix.lat, fix.lon, t.lat, t.lon)
+                guard rel <= circleMaxAngle, here <= circleNear || rel >= circleMinAngle else { continue }
             }
             hits.append((t, t.routeKm ?? d))
         }

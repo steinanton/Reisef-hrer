@@ -28,6 +28,22 @@ final class TriggerEngineTests: XCTestCase {
         XCTAssertTrue(e.update(with: Fix(lat: t.lat, lon: t.lon, course: 90, speed: 30), triggers: [t]).isEmpty)
     }
 
+    func testCircleWaitsUntilPlaceIsCloseOrBeside() {
+        // Kreis 4 km um einen Ort direkt an der Straße: nicht schon 3 km vorher, sondern erst ab 1,5 km.
+        var e = TriggerEngine()
+        let t = StoryTrigger(triggerId: UUID(), storyId: UUID(), storySlug: "c", title: "C", placeName: "P", tags: [],
+                             lat: 47.83, lon: 12.40, radiusM: 4000, bearingDeg: nil, bearingToleranceDeg: 70,
+                             routeKm: nil, audioHash: "a", audioPath: "a.mp3", durationS: nil)
+        let far = Geo.offset(t.lat, t.lon, bearing: 270, meters: 3000)
+        XCTAssertTrue(e.update(with: Fix(lat: far.lat, lon: far.lon, course: 90, speed: 30), triggers: [t]).isEmpty)
+        let near = Geo.offset(t.lat, t.lon, bearing: 270, meters: 1200)
+        XCTAssertEqual(e.update(with: Fix(lat: near.lat, lon: near.lon, course: 90, speed: 30, timestamp: .now + 60), triggers: [t]).count, 1)
+        // Schon vorbei: nicht mehr auslösen.
+        var e2 = TriggerEngine()
+        let past = Geo.offset(t.lat, t.lon, bearing: 90, meters: 1000)
+        XCTAssertTrue(e2.update(with: Fix(lat: past.lat, lon: past.lon, course: 90, speed: 30), triggers: [t]).isEmpty)
+    }
+
     func testFiredIsNotHeard() {
         // Ausgelöst heißt nicht gehört: erst markPlayed zählt, release gibt wieder frei.
         var e = TriggerEngine()

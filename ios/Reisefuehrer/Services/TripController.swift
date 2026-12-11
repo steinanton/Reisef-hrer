@@ -66,6 +66,8 @@ final class TripController: ObservableObject {
         player.onStarted = { [weak self] t in self?.lastStory = t }
         player.onFinished = { [weak self] t in self?.lastStory = t }
         player.onHeard = { [weak self] t in self?.markHeard(t) }
+        player.cueProvider = { [weak self] t in self?.cue(for: t) }
+        Task { await prefetchCues() }
         player.onDropped = { t in Self.log.notice("NICHT GESPIELT: \(t.storySlug, privacy: .public)") }
         player.onVote = { [weak self] v in self?.vote(v) }
     }
@@ -73,7 +75,11 @@ final class TripController: ObservableObject {
     private func makeAssistant() -> VoiceAssistant {
         let a = VoiceAssistant(api: api)
         a.context = { [weak self] in
-            (self?.player.current?.trigger.storyId ?? self?.lastStory?.storyId, self?.lastFix?.lat, self?.lastFix?.lon)
+            guard let self else { return .init() }
+            let pos = self.currentPosition
+            return .init(storyId: self.player.current?.trigger.storyId ?? self.lastStory?.storyId,
+                         lat: pos?.lat, lon: pos?.lon, course: self.heading,
+                         speedKmh: (self.lastFix?.speed ?? -1) >= 0 ? self.lastFix!.speed * 3.6 : nil)
         }
         a.onBegin = { [weak self] in self?.player.pauseForInterruption() }
         a.onEnd = { [weak self] in self?.player.resumeAfterInterruption() }
@@ -183,6 +189,50 @@ final class TripController: ObservableObject {
         return d
     }
 
+    private var derivedHeading: Double?
+
+    /// Fahrtrichtung in Grad: vom GPS, wenn schnell genug, sonst aus den letzten Messungen.
+    var heading: Double? {
+        guard let f = lastFix else { return nil }
+        if f.course >= 0, f.speed >= 3 { return f.course }
+        return derivedHeading
+    }
+
+    // MARK: - Richtungsansagen
+
+    private static let cueKeys: [String] = ["voraus-nah"] + (1...6).map { "voraus-\($0)" }
+        + ["rechts", "links"].flatMap { s in ["\(s)-nah", "\(s)-hinten"] + (1...6).map { "\(s)-\($0)" } }
+    private var cueFiles: [String: URL] = [:]
+
+    private var cuesTriedAt: Date?
+
+    private func prefetchCues() async {
+        guard let api, cuesTriedAt.map({ Date.now.timeIntervalSince($0) > 300 }) ?? true else { return }
+        cuesTriedAt = .now
+        for key in Self.cueKeys where cueFiles[key] == nil {
+            if let url = try? await cache.file(hash: "cue-v1-\(key)", remote: api.publicAudioURL(path: "cues/\(key).mp3")) {
+                cueFiles[key] = url
+            }
+        }
+    }
+
+    /// Wo liegt der Ort einer Geschichte gerade? Nur für Kreis-Auslöser (Punkt = Ort);
+    /// die ersten A8-Geschichten sagen links/rechts schon im Text.
+    func cue(for t: StoryTrigger) -> URL? {
+        guard t.bearingDeg == nil, let pos = currentPosition, let h = heading else { return nil }
+        let d = Geo.distance(pos.lat, pos.lon, t.lat, t.lon)
+        var rel = Geo.bearing(pos.lat, pos.lon, t.lat, t.lon) - h
+        rel = (rel + 540).truncatingRemainder(dividingBy: 360) - 180
+        let side = rel < 0 ? "links" : "rechts"
+        let km = max(1, min(6, Int((d / 1000).rounded())))
+        let key: String
+        if abs(rel) < 25 { key = d < 800 ? "voraus-nah" : "voraus-\(km)" }
+        else if abs(rel) > 130 { key = "\(side)-hinten" }
+        else { key = d < 800 ? "\(side)-nah" : "\(side)-\(km)" }
+        if cueFiles[key] == nil { Task { await prefetchCues() } }
+        return cueFiles[key]
+    }
+
     /// Wo du gerade bist: letzte Messung der Fahrt, sonst der letzte bekannte Standort.
     var currentPosition: (lat: Double, lon: Double)? {
         if let f = lastFix { return (f.lat, f.lon) }
@@ -283,6 +333,9 @@ final class TripController: ObservableObject {
     // MARK: - Ablauf
 
     private func handle(_ fix: Fix) {
+        if let p = lastFix, Geo.distance(p.lat, p.lon, fix.lat, fix.lon) > 30 {
+            derivedHeading = Geo.bearing(p.lat, p.lon, fix.lat, fix.lon)
+        }
         lastFix = fix
         if mode == .driving { statusText = fix.speed > 1 ? String(format: "%.0f km/h", fix.speed * 3.6) : "Standort ok" }
         Task { await reload(lat: fix.lat, lon: fix.lon) }

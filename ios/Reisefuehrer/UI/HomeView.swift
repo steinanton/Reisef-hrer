@@ -127,25 +127,17 @@ struct HomeView: View {
                 Label("Standort ist nicht erlaubt. Bitte in den Einstellungen freigeben.", systemImage: "location.slash")
                     .font(.footnote).foregroundStyle(.orange)
             }
-            HStack(spacing: 10) {
-                if trip.mode == .idle {
-                    Button { trip.startDriving() } label: {
-                        Label("Fahrt starten", systemImage: "car.fill").frame(maxWidth: .infinity, minHeight: 34)
-                    }
-                    .buttonStyle(.borderedProminent)
+            if trip.mode == .idle {
+                HStack {
+                    Label("Zum Losfahren unten auf Start tippen.", systemImage: "arrow.down.circle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Spacer()
                     Button { Task { await trip.startSimulation() } } label: {
-                        Label("Testfahrt", systemImage: "play.circle").frame(minHeight: 34)
+                        Label("Testfahrt", systemImage: "play.circle")
                     }
-                    .buttonStyle(.bordered)
-                } else {
-                    Button(role: .destructive) { trip.stop() } label: {
-                        Label("Fahrt beenden", systemImage: "stop.fill").frame(maxWidth: .infinity, minHeight: 34)
-                    }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.bordered).controlSize(.small)
                 }
             }
-            .font(.headline)
-            .controlSize(.large)
         }
         .card()
     }
@@ -246,26 +238,62 @@ struct HomeView: View {
                     .onTapGesture { showPlayer = true }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            HStack(spacing: 12) {
+            if trip.assistant.state != .idle || !trip.assistant.transcript.isEmpty || trip.assistant.errorText != nil {
+                AssistantBanner().environmentObject(trip)
+                    .onTapGesture { showChat = true }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            HStack(spacing: 10) {
+                // Großer Start/Stopp-Knopf: im Auto gut zu treffen.
+                Button {
+                    if trip.mode == .idle { trip.startDriving() } else { trip.stop() }
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: trip.mode == .idle ? "play.fill" : "stop.fill").font(.title2.weight(.bold))
+                        Text(trip.mode == .idle ? "Start" : "Stopp").font(.caption.weight(.bold))
+                    }
+                    .frame(width: 76, height: 62)
+                    .foregroundStyle(.white)
+                    .background((trip.mode == .idle ? Color.green : Color.red).gradient,
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .contentTransition(.symbolEffect(.replace))
+                }
+                .accessibilityLabel(trip.mode == .idle ? "Fahrt starten" : "Fahrt beenden")
                 Button { Task { await trip.whatIsHere() } } label: {
                     Label("Was ist hier?", systemImage: "mappin.and.ellipse")
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .frame(maxWidth: .infinity, minHeight: 62)
                         .foregroundStyle(.white)
                         .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                Button { showChat = true } label: {
-                    Image(systemName: "mic.fill")
+                // Mikrofon hört sofort zu; Antwort kommt gesprochen. Langes Drücken öffnet den Chat.
+                Button { trip.assistant.toggle() } label: {
+                    Image(systemName: micSymbol)
                         .font(.title2.weight(.semibold))
-                        .frame(width: 54, height: 54)
-                        .foregroundStyle(Theme.accent)
-                        .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .frame(width: 62, height: 62)
+                        .foregroundStyle(trip.assistant.state == .listening ? .white : Theme.accent)
+                        .background(trip.assistant.state == .listening ? AnyShapeStyle(Color.red.gradient)
+                                                                       : AnyShapeStyle(Theme.accent.opacity(0.14)),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .symbolEffect(.variableColor.iterative, isActive: trip.assistant.state == .listening)
+                        .contentTransition(.symbolEffect(.replace))
                 }
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in showChat = true })
                 .accessibilityLabel("Frage stellen")
             }
         }
         .padding(.horizontal).padding(.top, 10).padding(.bottom, 6)
         .background(.bar)
+        .animation(.spring(duration: 0.3), value: trip.assistant.state)
+    }
+
+    private var micSymbol: String {
+        switch trip.assistant.state {
+        case .idle: "mic.fill"
+        case .listening: "waveform"
+        case .thinking: "ellipsis"
+        case .speaking: "speaker.wave.2.fill"
+        }
     }
 
     @ViewBuilder private var toast: some View {
@@ -401,5 +429,44 @@ struct VoteButtons: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// Zeigt kurz, was das Mikrofon gehört hat und was geantwortet wird.
+struct AssistantBanner: View {
+    @EnvironmentObject var trip: TripController
+    private var a: VoiceAssistant { trip.assistant }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: a.state == .listening ? "ear" : "bubble.left.and.text.bubble.right")
+                .foregroundStyle(Theme.accent).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 3) {
+                switch a.state {
+                case .listening:
+                    Text(a.transcript.isEmpty ? "Ich höre zu … zum Beispiel „Was ist das da rechts?“" : a.transcript)
+                        .font(.subheadline).foregroundStyle(a.transcript.isEmpty ? .secondary : .primary)
+                case .thinking:
+                    Text("Einen Moment …").font(.subheadline).foregroundStyle(.secondary)
+                default:
+                    if let e = a.errorText {
+                        Text(e).font(.footnote).foregroundStyle(.orange)
+                    } else if let last = a.messages.last {
+                        Text(last.text).font(.subheadline).lineLimit(3)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            if a.state != .idle {
+                Button { a.cancel() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain).accessibilityLabel("Abbrechen")
+            } else {
+                Button { a.clear() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain).accessibilityLabel("Ausblenden")
+            }
+        }
+        .padding(12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
     }
 }

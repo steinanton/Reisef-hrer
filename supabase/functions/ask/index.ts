@@ -2,13 +2,14 @@
 // Die App schickt die (auf dem iPhone erkannte) Frage, die gerade laufende bzw. letzte Geschichte
 // und den Standort. Claude antwortet kurz und gesprochen, ElevenLabs vertont die Antwort (schnelles Modell).
 //
-// Anfrage:  { question, story_id?, lat?, lon?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
+// Anfrage:  { question, story_id?, lat?, lon?, course?, speed_kmh?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
 // Antwort:  { answer, audio_b64?, ms }
 // Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Tageslimit über LLM_CALLS_PER_DAY.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { TTS_VOICE } from "../_shared/tts.ts";
+import { placesAround } from "../_shared/wikipedia.ts";
 
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") ?? "claude-opus-5-5";
 const CHAT_TTS_MODEL = Deno.env.get("CHAT_TTS_MODEL") ?? "eleven_flash_v2_5";
@@ -19,7 +20,8 @@ const SYSTEM = `Du bist die Stimme eines Audio-Reiseführers im Auto. Der Fahrer
 Antworte auf Deutsch, gesprochen, in zwei bis vier kurzen Sätzen. Keine Aufzählungen, keine Klammern, keine Abkürzungen, keine Markdown-Zeichen: alles wird vorgelesen.
 Stütze dich auf die Geschichte und dein Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich, statt zu raten. Erfinde keine Zahlen, Namen oder Daten.
 Der Fahrer soll sich auf die Straße konzentrieren: keine Rückfragen, außer die Frage ist wirklich unverständlich. Keine Wegbeschreibungen, für Navigation ist die Navi-App da.
-Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.`;
+Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.
+Fragt der Fahrer nach etwas, das er gerade sieht („was ist das da rechts“, „der Berg vor mir“), nutze die Liste <umgebung>: Sie nennt Orte mit Wikipedia-Artikel und wo sie von ihm aus liegen (rechts, links, vorne, hinten, Entfernung). Nimm den plausibelsten Treffer: nahe und große Dinge wie Berge, Seen, Burgen, Kirchen, Orte zuerst. Nenne ihn und erzähl etwas Interessantes dazu. Ist es unklar, nenne die zwei wahrscheinlichsten und sag, dass du es nicht sicher weißt.`;
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST erwartet" }, 405);
@@ -53,6 +55,30 @@ Deno.serve(async (req) => {
   const lat = Number(body.lat), lon = Number(body.lon);
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     context += `Standort des Autos: ${lat.toFixed(4)}, ${lon.toFixed(4)}\n`;
+    const course = Number(body.course);
+    if (Number.isFinite(course) && course >= 0) {
+      context += `Fahrtrichtung: ${Math.round(course)} Grad (${himmelsrichtung(course)})` +
+        (Number.isFinite(Number(body.speed_kmh)) ? `, ${Math.round(Number(body.speed_kmh))} km/h` : "") + "\n";
+      try {
+        const around = await placesAround(lat, lon, 8000);
+        const rows = around.map((p) => {
+          const d = distM(lat, lon, p.lat, p.lon);
+          const rel = norm(bearing(lat, lon, p.lat, p.lon) - course);
+          return { p, d, rel };
+        })
+          // Was man gerade sehen kann: nicht weit hinten, eher größere Artikel zuerst.
+          .filter((x) => Math.abs(x.rel) <= 135 || x.d < 800)
+          .sort((a, b) => (a.d / 1000 - Math.log10(a.p.length + 10)) - (b.d / 1000 - Math.log10(b.p.length + 10)))
+          .slice(0, 30);
+        if (rows.length) {
+          context += "<umgebung>\n" + rows.map((x) =>
+            `${x.p.title}${x.p.description ? ` (${x.p.description})` : ""}: ${seite(x.rel)}, ${(x.d / 1000).toFixed(1).replace(".", ",")} km`
+          ).join("\n") + "\n</umgebung>\n";
+        }
+      } catch (e) {
+        console.error("Wikipedia", String(e).slice(0, 200));
+      }
+    }
     const { data: near } = await db.rpc("pipeline_stories_near", { p_lat: lat, p_lon: lon, p_radius_m: 15000 });
     if (near?.length) {
       context += `Weitere Geschichten in der Nähe: ${near.slice(0, 12).map((n: any) => `${n.title} (${n.place_name})`).join("; ")}\n`;
@@ -125,6 +151,30 @@ Deno.serve(async (req) => {
   }
   return json({ answer, audio_b64, ms: Date.now() - t0 });
 });
+
+function distM(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000, r = Math.PI / 180;
+  const h = Math.sin((lat2 - lat1) * r / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const r = Math.PI / 180, y = Math.sin((lon2 - lon1) * r) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+/** Winkel auf −180…180 (negativ = links). */
+function norm(a: number): number { return ((a % 360) + 540) % 360 - 180; }
+function seite(rel: number): string {
+  const a = Math.abs(rel), s = rel < 0 ? "links" : "rechts";
+  if (a < 20) return "genau vorne";
+  if (a < 60) return `halb ${s} vorne`;
+  if (a < 120) return s;
+  if (a < 160) return `halb ${s} hinten`;
+  return "hinten";
+}
+function himmelsrichtung(c: number): string {
+  return ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"][Math.round(c / 45) % 8];
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
