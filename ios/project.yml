@@ -18,6 +18,9 @@ targets:
     platform: iOS
     sources:
       - path: Reisefuehrer
+      - path: Shared
+    dependencies:
+      - target: ReisefuehrerWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer
@@ -40,6 +43,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [location, audio]
+        NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: "Der Reiseführer erzählt dir Geschichten zu den Orten, an denen du gerade vorbeifährst. Dafür braucht er deinen Standort."
         NSMicrophoneUsageDescription: "Damit du während der Fahrt Rückfragen zu einer Geschichte stellen kannst, hört der Reiseführer zu, solange du den Mikrofon-Knopf aktiviert hast."
         NSSpeechRecognitionUsageDescription: "Deine Frage wird auf dem iPhone in Text umgewandelt und dann an den Reiseführer geschickt."
@@ -54,6 +58,30 @@ targets:
         SupabaseURL: $(SUPABASE_URL)
         SupabasePublishableKey: $(SUPABASE_PUBLISHABLE_KEY)
         PipelineToken: $(PIPELINE_TOKEN)
+  ReisefuehrerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ReisefuehrerWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.steinberger.reisefuehrer.widgets
+        PRODUCT_NAME: ReisefuehrerWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ReisefuehrerWidgets/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+        SKIP_INSTALL: YES
+    info:
+      path: ReisefuehrerWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Reiseführer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   ReisefuehrerTests:
     type: bundle.unit-test
     platform: iOS

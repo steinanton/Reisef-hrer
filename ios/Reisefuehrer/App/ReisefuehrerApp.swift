@@ -6,6 +6,11 @@ struct ReisefuehrerApp: App {
     /// greift auf dieselbe Instanz zu (TripController.shared).
     @StateObject private var trip = TripController.shared
 
+    init() {
+        // Sperrbildschirm und Dynamic Island laufen mit der Fahrt mit.
+        MainActor.assumeIsolated { LiveActivityController.shared.attach(TripController.shared) }
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

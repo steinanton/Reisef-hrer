@@ -16,6 +16,9 @@ struct HomeView: View {
     @State private var showChat = false
     @State private var showPlayer = false
     @State private var showMap = false
+    /// Quer ist die Höhe knapp: dann steht die laufende Geschichte unter der Karte statt darüber.
+    @Environment(\.verticalSizeClass) private var vClass
+    private var isCompactHeight: Bool { vClass == .compact }
 
     private var isDriving: Bool { trip.mode != .idle }
 
@@ -25,6 +28,9 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     mapHeader
                     VStack(alignment: .leading, spacing: 16) {
+                        if isCompactHeight, trip.player.current != nil {
+                            NowPlayingCard(open: { showPlayer = true }).environmentObject(trip)
+                        }
                         if let err = trip.errorText { warning(err) }
                         locationHint
                         if !isDriving { startButton }
@@ -75,9 +81,9 @@ struct HomeView: View {
         ZStack(alignment: .bottom) {
             StoryMap(camera: $camera, selected: $selected)
                 .simultaneousGesture(DragGesture().onChanged { _ in follow = false })
-                .frame(height: trip.player.current != nil ? 420 : 340)
+                .frame(height: isCompactHeight ? 200 : (trip.player.current != nil ? 420 : 340))
                 .mask(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28, style: .continuous))
-            if trip.player.current != nil {
+            if trip.player.current != nil, !isCompactHeight {
                 NowPlayingCard(open: { showPlayer = true })
                     .environmentObject(trip)
                     .padding(12)
@@ -103,7 +109,7 @@ struct HomeView: View {
                 }
             }
             .padding(.horizontal)
-            .padding(.top, 54)
+            .padding(.top, isCompactHeight ? 12 : 54)
         }
     }
 
