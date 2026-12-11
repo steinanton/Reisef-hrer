@@ -65,6 +65,12 @@ extension LocationService: CLLocationManagerDelegate {
         let status = manager.authorizationStatus
         Task { @MainActor in
             self.authorization = status
+            // Direkt nach „Beim Verwenden“ einmal nach „Immer“ fragen (iOS zeigt das nur ein einziges Mal;
+            // danach hilft nur der Hinweis mit Link zu den Einstellungen auf der Startseite).
+            if status == .authorizedWhenInUse, !UserDefaults.standard.bool(forKey: "askedAlwaysLocation") {
+                UserDefaults.standard.set(true, forKey: "askedAlwaysLocation")
+                self.manager.requestAlwaysAuthorization()
+            }
             if !self.isRunning { self.requestOnce() }
         }
     }

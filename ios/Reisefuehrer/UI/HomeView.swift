@@ -123,8 +123,16 @@ struct HomeView: View {
                 Label(p, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.accent)
             }
             if [.denied, .restricted].contains(trip.location.authorization) {
-                Label("Standort ist nicht erlaubt. Bitte in den Einstellungen freigeben.", systemImage: "location.slash")
-                    .font(.footnote).foregroundStyle(.orange)
+                Button { openSettings() } label: {
+                    Label("Standort ist nicht erlaubt. Hier in den Einstellungen auf „Immer“ stellen.", systemImage: "location.slash")
+                        .font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.leading)
+                }.buttonStyle(.plain)
+            } else if trip.location.authorization == .authorizedWhenInUse {
+                Button { openSettings() } label: {
+                    Label("Standort steht auf „Beim Verwenden“. Für Geschichten bei gesperrtem Bildschirm hier auf „Immer“ stellen.",
+                          systemImage: "location.circle")
+                        .font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.leading)
+                }.buttonStyle(.plain)
             }
             if trip.mode == .idle {
                 HStack {
@@ -139,6 +147,10 @@ struct HomeView: View {
             }
         }
         .card()
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
     }
 
     private var headline: String {
