@@ -52,6 +52,7 @@ struct SupabaseAPI {
         var body: [String: Any] = ["lat": lat, "lon": lon]
         if let course { body["course"] = course }
         if let speedKmh { body["speed_kmh"] = speedKmh }
+        if more { body["more"] = true }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req.timeoutInterval = 170
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -89,7 +90,7 @@ struct SupabaseAPI {
 
     /// Rückfrage im Sprachchat. Antwort als Text und (wenn möglich) als MP3.
     func ask(question: String, storyId: UUID?, lat: Double?, lon: Double?, course: Double? = nil, speedKmh: Double? = nil,
-             history: [ChatTurn]) async throws -> (text: String, audio: Data?) {
+             more: Bool = false, history: [ChatTurn]) async throws -> (text: String, audio: Data?) {
         var req = URLRequest(url: baseURL.appending(path: "functions/v1/ask"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -101,6 +102,7 @@ struct SupabaseAPI {
         if let lat, let lon { body["lat"] = lat; body["lon"] = lon }
         if let course { body["course"] = course }
         if let speedKmh { body["speed_kmh"] = speedKmh }
+        if more { body["more"] = true }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req.timeoutInterval = 60
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -129,6 +131,23 @@ struct SupabaseAPI {
         let (data, _) = try await URLSession.shared.data(for: req)
         guard let d = try JSONDecoder().decode([StoryDetails].self, from: data).first else { throw URLError(.fileDoesNotExist) }
         return d
+    }
+
+    /// Qualitätsurteil (1–10) je Geschichte, für die Häufigkeits-Einstellung.
+    func storyScores(ids: [UUID]) async throws -> [UUID: Int] {
+        struct Row: Decodable { let id: UUID; let quality_score: Int? }
+        var out: [UUID: Int] = [:]
+        for chunk in stride(from: 0, to: ids.count, by: 80).map({ Array(ids[$0..<min($0 + 80, ids.count)]) }) {
+            var c = URLComponents(url: baseURL.appending(path: "rest/v1/stories"), resolvingAgainstBaseURL: false)!
+            c.queryItems = [URLQueryItem(name: "id", value: "in.(\(chunk.map(\.uuidString).joined(separator: ",")))"),
+                            URLQueryItem(name: "select", value: "id,quality_score")]
+            var req = URLRequest(url: c.url!)
+            req.setValue(key, forHTTPHeaderField: "apikey")
+            if key.hasPrefix("eyJ") { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+            let (data, _) = try await URLSession.shared.data(for: req)
+            for r in try JSONDecoder().decode([Row].self, from: data) { if let q = r.quality_score { out[r.id] = q } }
+        }
+        return out
     }
 
     func publicAudioURL(path: String) -> URL {

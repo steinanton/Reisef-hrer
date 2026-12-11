@@ -21,10 +21,23 @@ struct NowPlayingView: View {
                                 VoteButtons(trigger: t, size: 48)
                                 Spacer()
                                 Button { showChat = true } label: {
-                                    Label("Nachfragen", systemImage: "bubble.left.and.text.bubble.right")
-                                        .font(.headline)
+                                    Image(systemName: "bubble.left.and.text.bubble.right").font(.headline)
                                 }
                                 .buttonStyle(.bordered).controlSize(.large)
+                                .accessibilityLabel("Nachfragen")
+                            }
+                            Button { Task { await trip.assistant.tellMore() } } label: {
+                                Label(trip.assistant.state == .thinking ? "Ich hole aus …" : "Erzähl mir mehr",
+                                      systemImage: "text.badge.plus")
+                                    .font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                            }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                            .disabled(trip.assistant.state == .thinking)
+                            if let m = trip.assistant.messages.last, !m.fromUser {
+                                Text(m.text)
+                                    .font(.system(.body, design: .serif)).lineSpacing(4)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .card()
                             }
                             if !trip.player.queue.isEmpty { queue }
                             StoryText(trigger: t)
@@ -195,6 +208,10 @@ struct MiniPlayer: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .accessibilityLabel(trip.player.isPaused ? "Weiter abspielen" : "Pause")
+                Button { Task { await trip.assistant.tellMore() } } label: {
+                    Image(systemName: "text.badge.plus").font(.title3).frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Erzähl mir mehr")
                 Button { trip.player.skip() } label: {
                     Image(systemName: "forward.fill").font(.title3).frame(width: 36, height: 36)
                 }

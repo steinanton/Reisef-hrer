@@ -143,7 +143,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
     // MARK: - Fragen und antworten
 
     /// Frage auch per Text (Simulator, Tests).
-    func send(_ question: String) async {
+    /// „Erzähl mir mehr“ zur laufenden bzw. zuletzt gehörten Geschichte.
+    func tellMore() async {
+        guard state == .idle || state == .speaking else { return }
+        if state == .speaking { cancel() }
+        await send("Erzähl mir mehr.", more: true)
+    }
+
+    func send(_ question: String, more: Bool = false) async {
         guard let api else { return }
         if state == .idle { onBegin() }
         messages.append(Message(fromUser: true, text: question))
@@ -154,7 +161,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let ctx = context()
         do {
             let r = try await api.ask(question: question, storyId: ctx.storyId, lat: ctx.lat, lon: ctx.lon,
-                                      course: ctx.course, speedKmh: ctx.speedKmh, history: Array(history))
+                                      course: ctx.course, speedKmh: ctx.speedKmh, more: more, history: Array(history))
             messages.append(Message(fromUser: false, text: r.text))
             speak(r.text, audio: r.audio)
         } catch {

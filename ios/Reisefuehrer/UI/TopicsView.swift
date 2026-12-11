@@ -13,6 +13,24 @@ struct TopicsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Wie oft?").font(Theme.title(20))
+                            Spacer()
+                            Text(trip.frequency.label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                        }
+                        Slider(value: Binding(get: { Double(trip.frequency.rawValue) },
+                                              set: { trip.frequency = Frequency(rawValue: Int($0.rounded())) ?? .balanced }),
+                               in: 0...Double(Frequency.allCases.count - 1), step: 1) {
+                            Text("Häufigkeit")
+                        } minimumValueLabel: {
+                            Image(systemName: "text.bubble.fill").accessibilityLabel("Ständig")
+                        } maximumValueLabel: {
+                            Image(systemName: "star.fill").accessibilityLabel("Nur Wichtiges")
+                        }
+                        Text(trip.frequency.explanation).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .card(padding: 14)
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("Reihe").font(Theme.title(20))
                         Picker("Reihe", selection: $trip.series) {
                             ForEach(Series.allCases) { Text($0.label).tag($0) }

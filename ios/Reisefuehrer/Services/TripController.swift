@@ -94,6 +94,23 @@ final class TripController: ObservableObject {
         }
     }
 
+    /// Wie oft automatisch erzählt wird (Schieberegler).
+    @Published var frequency = Frequency(rawValue: UserDefaults.standard.object(forKey: "frequency") as? Int ?? 2) ?? .balanced {
+        didSet { UserDefaults.standard.set(frequency.rawValue, forKey: "frequency") }
+    }
+    private var scores: [UUID: Int] = [:]
+    private var lastAutoStart: Date?
+
+    /// Qualität einer Geschichte; die handverlesenen ersten Geschichten ohne Urteil zählen als 8.
+    func score(_ t: StoryTrigger) -> Int { scores[t.storyId] ?? 8 }
+
+    /// Darf eine ausgelöste Geschichte jetzt laufen? (Häufigkeit: Qualität und Abstand)
+    private func passesFrequency(_ t: StoryTrigger, now: Date) -> Bool {
+        guard score(t) >= frequency.minScore else { return false }
+        if let last = lastAutoStart, now.timeIntervalSince(last) < frequency.minGap { return false }
+        return true
+    }
+
     /// Wird diese Geschichte unterwegs automatisch erzählt? (Themen, Bewertung, Reihe)
     func allows(_ t: StoryTrigger) -> Bool { profile.allows(t) && series.includes(t) }
 
@@ -346,7 +363,17 @@ final class TripController: ObservableObject {
         for t in fired {
             Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
         }
+        var accepted: [StoryTrigger] = []
         for t in fired {
+            // Bei „Ständig“ wird alles eingereiht; sonst zählt Qualität und Abstand zur letzten Geschichte.
+            if frequency == .always || passesFrequency(t, now: fix.timestamp) {
+                accepted.append(t)
+                if frequency != .always { lastAutoStart = fix.timestamp }
+            } else {
+                Self.log.notice("GEFILTERT (Häufigkeit): \(t.storySlug, privacy: .public)")
+            }
+        }
+        for t in accepted {
             Task {
                 do {
                     let file = try await audioFile(for: t)
@@ -372,6 +399,7 @@ final class TripController: ObservableObject {
             errorText = nil
             if let data = try? JSONEncoder().encode(list) { try? data.write(to: Self.triggersFile) }
             Task { await prefetch(list) }   // im Hintergrund, Start wartet nicht darauf
+            Task { if let s = try? await api.storyScores(ids: list.map(\.storyId)) { scores.merge(s) { $1 } } }
         } catch {
             errorText = "Geschichten nicht geladen: \(error.localizedDescription)"
         }

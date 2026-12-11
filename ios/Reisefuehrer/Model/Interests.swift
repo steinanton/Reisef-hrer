@@ -93,6 +93,49 @@ enum DeviceID {
     }
 }
 
+/// Wie oft unterwegs erzählt wird: von „ständig“ bis „nur Wichtiges, alle paar Minuten“.
+enum Frequency: Int, CaseIterable, Identifiable {
+    case always, often, balanced, rare, important
+    var id: Int { rawValue }
+    var label: String {
+        switch self {
+        case .always: "Ständig"
+        case .often: "Oft"
+        case .balanced: "Ausgewogen"
+        case .rare: "Selten"
+        case .important: "Nur Wichtiges"
+        }
+    }
+    /// Mindestabstand zwischen zwei automatisch erzählten Geschichten.
+    var minGap: TimeInterval {
+        switch self {
+        case .always: 0
+        case .often: 60
+        case .balanced: 3 * 60
+        case .rare: 5 * 60
+        case .important: 8 * 60
+        }
+    }
+    /// Mindest-Qualitätsurteil (1–10) einer Geschichte.
+    var minScore: Int {
+        switch self {
+        case .always, .often: 0
+        case .balanced: 7
+        case .rare: 8
+        case .important: 9
+        }
+    }
+    var explanation: String {
+        switch self {
+        case .always: "Alles, was es am Weg gibt, eine Geschichte nach der anderen."
+        case .often: "Fast alles, mit mindestens einer Minute Pause dazwischen."
+        case .balanced: "Gute Geschichten, mit etwa drei Minuten Pause dazwischen."
+        case .rare: "Nur die besseren Geschichten, höchstens alle fünf Minuten."
+        case .important: "Nur die besten Geschichten, höchstens alle acht Minuten."
+        }
+    }
+}
+
 /// Geschichten-Reihen: die Reihe „Drittes Reich und Zweiter Weltkrieg“ (Slugs mit „-ns-“)
 /// lässt sich einzeln hören oder ausblenden. Beide Reihen nutzen dieselben Themen.
 enum Series: String, CaseIterable, Identifiable {

@@ -2,6 +2,7 @@
 // Die App schickt die (auf dem iPhone erkannte) Frage, die gerade laufende bzw. letzte Geschichte
 // und den Standort. Claude antwortet kurz und gesprochen, ElevenLabs vertont die Antwort (schnelles Modell).
 //
+// „Erzähl mir mehr“: { more: true, story_id } – holt den Quellartikel dazu und erzählt ausführlicher weiter.
 // Anfrage:  { question, story_id?, lat?, lon?, course?, speed_kmh?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
 // Antwort:  { answer, audio_b64?, ms }
 // Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Tageslimit über LLM_CALLS_PER_DAY.
@@ -23,6 +24,25 @@ Der Fahrer soll sich auf die Straße konzentrieren: keine Rückfragen, außer di
 Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.
 Fragt der Fahrer nach etwas, das er gerade sieht („was ist das da rechts“, „der Berg vor mir“), nutze die Liste <umgebung>: Sie nennt Orte mit Wikipedia-Artikel und wo sie von ihm aus liegen (rechts, links, vorne, hinten, Entfernung). Nimm den plausibelsten Treffer: nahe und große Dinge wie Berge, Seen, Burgen, Kirchen, Orte zuerst. Nenne ihn und erzähl etwas Interessantes dazu. Ist es unklar, nenne die zwei wahrscheinlichsten und sag, dass du es nicht sicher weißt.`;
 
+const MORE = `Der Fahrer hat „Erzähl mir mehr“ gedrückt. Hol jetzt weiter aus: Erzähle die Geschichte fort und gib mehr Zusammenhang, also Vorgeschichte, Hintergründe, was danach geschah und was davon heute noch zu sehen ist.
+Wiederhole nicht, was in der Geschichte schon erzählt wurde. Erzähle lebendig und anschaulich wie ein guter Reiseführer, in etwa acht bis zwölf Sätzen (rund 150 bis 200 Wörter), ohne Aufzählungen.
+Stütze dich auf den Quellartikel. Was dort nicht steht und du nicht sicher weißt, lässt du weg.`;
+
+/** Klartext des Wikipedia-Artikels zu einer Quell-URL (de.wikipedia.org/wiki/Titel), gekürzt. */
+async function sourceArticle(url: string): Promise<string | null> {
+  const m = url.match(/^https?:\/\/(\w+)\.wikipedia\.org\/wiki\/([^#?]+)/);
+  if (!m) return null;
+  const api = new URL(`https://${m[1]}.wikipedia.org/w/api.php`);
+  for (const [k, v] of Object.entries({ action: "query", format: "json", formatversion: "2", prop: "extracts",
+    explaintext: "1", exsectionformat: "plain", redirects: "1", titles: decodeURIComponent(m[2]) })) api.searchParams.set(k, v);
+  const res = await fetch(api, { headers: { "User-Agent": "ReisefuehrerPrototyp/0.1 (private Testinstallation)" } });
+  if (!res.ok) return null;
+  let text: string = (await res.json())?.query?.pages?.[0]?.extract ?? "";
+  const cut = text.search(/\n(Literatur|Weblinks|Einzelnachweise|Anmerkungen|Quellen)\n/);
+  if (cut > 0) text = text.slice(0, cut);
+  return text ? text.slice(0, 15_000) : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST erwartet" }, 405);
   const token = Deno.env.get("PIPELINE_TOKEN");
@@ -31,7 +51,8 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "JSON erwartet" }, 400); }
-  const question = String(body.question ?? "").trim().slice(0, 500);
+  const more = body.more === true;
+  const question = (String(body.question ?? "").trim() || (more ? "Erzähl mir mehr darüber." : "")).slice(0, 500);
   if (!question) return json({ error: "Frage fehlt" }, 400);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -50,6 +71,10 @@ Deno.serve(async (req) => {
     if (s) {
       context += `<geschichte titel="${s.title}" ort="${(s as any).places?.name ?? ""}">\n${s.body}\n</geschichte>\n`;
       if (s.source_url) context += `Quelle der Geschichte: ${s.source_url}\n`;
+      if (more && s.source_url) {
+        const article = await sourceArticle(s.source_url).catch(() => null);
+        if (article) context += `<quellartikel>\n${article}\n</quellartikel>\n`;
+      }
     }
   }
   const lat = Number(body.lat), lon = Number(body.lon);
@@ -102,11 +127,11 @@ Deno.serve(async (req) => {
     const client = new Anthropic();
     const res = await client.beta.messages.create({
       model: CHAT_MODEL,
-      max_tokens: 2000,
+      max_tokens: more ? 4000 : 2000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
-      system: SYSTEM,
+      system: more ? SYSTEM + "\n\n" + MORE : SYSTEM,
       messages,
     });
     if (res.stop_reason === "refusal") {
