@@ -83,6 +83,7 @@ final class StoryPlayer: NSObject, ObservableObject {
         guard let player, isPaused else { return }
         try? activateSession()
         player.play()
+        upgradeToPauseIfNeeded()
         isPaused = false
         updateNowPlaying()
     }
@@ -157,6 +158,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             } else {
                 p.play()
             }
+            upgradeToPauseIfNeeded()
             Self.log.notice("START: \(item.trigger.storySlug, privacy: .public) Warteschlange \(self.queue.count, privacy: .public)")
             onStarted?(item.trigger)
             startProgressTimer()
@@ -187,23 +189,53 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     // MARK: - Audio-Session
 
+    private var wantsPauseMusic: Bool { (UserDefaults.standard.object(forKey: "pauseMusic") as? Bool) ?? true }
+
     func activateSession(forceMix: Bool = false) throws {
         // .spokenAudio + duckOthers: Musik wird leiser; Podcasts/Hörbücher pausieren.
         // Navigationsansagen anderer Apps ducken uns ihrerseits.
-        // Einstellung „Musik pausieren“: Musik hält an und läuft danach weiter. Klappt das nicht
-        // (iOS lässt es im Hintergrund nicht immer zu), wird die Musik wie sonst leiser gestellt.
-        if !forceMix, (UserDefaults.standard.object(forKey: "pauseMusic") as? Bool) ?? true {
+        // Einstellung „Musik pausieren“: Musik hält an und läuft danach weiter. Im Hintergrund lässt iOS
+        // eine App, die gerade nichts abspielt, andere nicht unterbrechen (Fehler cannotInterruptOthers).
+        // Dann starten wir leiser gestellt und schalten direkt nach Abspielbeginn auf Pausieren um
+        // (upgradeToPauseIfNeeded), denn eine App, die bereits spielt, darf das.
+        if !forceMix, wantsPauseMusic {
             do {
                 try session.setCategory(.playback, mode: .spokenAudio, options: [])
                 try session.setActive(true)
+                needsPauseUpgrade = false
+                Self.log.notice("SESSION: Musik pausiert")
                 return
             } catch {
-                print("Musik pausieren ging nicht, stelle leiser: \(error)")
+                needsPauseUpgrade = true
+                Self.log.notice("SESSION: Pausieren beim Start nicht erlaubt (\((error as NSError).code, privacy: .public)), erst leiser")
             }
+        } else {
+            needsPauseUpgrade = false
         }
         try session.setCategory(.playback, mode: .spokenAudio,
                                 options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try session.setActive(true)
+    }
+
+    private var needsPauseUpgrade = false
+
+    /// Nach Abspielbeginn: von „leiser“ auf „Musik pausieren“ umschalten, falls das vorher nicht ging.
+    private func upgradeToPauseIfNeeded() {
+        guard needsPauseUpgrade, wantsPauseMusic else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, self.needsPauseUpgrade else { return }
+            do {
+                try self.session.setCategory(.playback, mode: .spokenAudio, options: [])
+                try self.session.setActive(true)
+                self.needsPauseUpgrade = false
+                Self.log.notice("SESSION: nachträglich auf Musik pausieren umgeschaltet")
+            } catch {
+                Self.log.notice("SESSION: Umschalten auf Pausieren fehlgeschlagen (\((error as NSError).code, privacy: .public)), bleibt leiser")
+                try? self.session.setCategory(.playback, mode: .spokenAudio,
+                                              options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+            }
+        }
     }
 
     private func deactivateSession() {
@@ -250,6 +282,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             try? activateSession(forceMix: true)
         }
         if player.play() {
+            if !forceMix { upgradeToPauseIfNeeded() }
             pausedByInterruption = false
             isPaused = false
             Self.log.notice("FORTGESETZT nach Unterbrechung (gemischt=\(forceMix, privacy: .public))")
