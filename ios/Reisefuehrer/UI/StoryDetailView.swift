@@ -148,7 +148,7 @@ struct StoryMapView: View {
                 legend.padding()
             }
             .sheet(item: $selected) {
-                StoryDetailView(trigger: $0).environmentObject(trip).presentationDetents([.medium, .large])
+                StorySheet(trigger: $0).environmentObject(trip)
             }
     }
 

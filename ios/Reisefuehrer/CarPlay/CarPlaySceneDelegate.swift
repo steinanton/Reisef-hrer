@@ -2,28 +2,34 @@ import CarPlay
 import Combine
 import UIKit
 
-/// CarPlay-Oberfläche (Kategorie „Audio“). Nutzt dieselbe Fahrt-Steuerung wie das iPhone.
+/// CarPlay-Oberfläche (Kategorie „Audio“, später „Voice-based conversation“). Nutzt dieselbe Fahrt-Steuerung wie das iPhone.
 /// Sichtbar wird sie erst mit der CarPlay-Berechtigung von Apple (auf echten Geräten);
 /// im Simulator über Xcode → I/O → External Displays → CarPlay.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interface: CPInterfaceController?
-    private var root: CPListTemplate?
+    private var root: CPGridTemplate?
     private var bag = Set<AnyCancellable>()
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         MainActor.assumeIsolated {
-            let list = CPListTemplate(title: "Reiseführer", sections: sections())
-            list.tabImage = UIImage(systemName: "car")
-            root = list
-            interfaceController.setRootTemplate(list, animated: false, completion: nil)
+            // Startansicht als Raster mit denselben Feldern wie der Fahrmodus am iPhone.
+            // Keine Liste mit Titeln: beim Fahren nichts zum Durchlesen, und nichts vorab verraten.
+            let grid = CPGridTemplate(title: title(), gridButtons: buttons())
+            grid.tabImage = UIImage(systemName: "car")
+            root = grid
+            interfaceController.setRootTemplate(grid, animated: false, completion: nil)
             setupNowPlaying()
-            // Liste aktuell halten (höchstens alle 2 s).
+            // Knöpfe aktuell halten (höchstens alle 2 s).
             TripController.shared.objectWillChange
                 .throttle(for: .seconds(2), scheduler: RunLoop.main, latest: true)
                 .sink { [weak self] _ in
-                    MainActor.assumeIsolated { self?.root?.updateSections(self?.sections() ?? []) }
+                    MainActor.assumeIsolated {
+                        guard let self, let root = self.root else { return }
+                        root.updateGridButtons(self.buttons())
+                        root.updateTitle(self.title())
+                    }
                 }
                 .store(in: &bag)
         }
@@ -39,53 +45,44 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // MARK: - Inhalte
 
-    @MainActor private func sections() -> [CPListSection] {
+    @MainActor private func title() -> String {
         let trip = TripController.shared
-        let here = CPListItem(text: "Was ist hier?", detailText: "Erzählt sofort eine Geschichte aus der Nähe",
-                              image: UIImage(systemName: "mappin.and.ellipse"))
-        here.handler = { [weak self] _, done in
+        if let t = trip.player.current?.trigger { return t.title }
+        return trip.mode == .idle ? "Reiseführer" : "Unterwegs"
+    }
+
+    @MainActor private func buttons() -> [CPGridButton] {
+        let trip = TripController.shared
+        func button(_ title: String, _ symbol: String, _ action: @escaping @MainActor () -> Void) -> CPGridButton {
+            CPGridButton(titleVariants: [title], image: UIImage(systemName: symbol) ?? UIImage()) { _ in
+                Task { @MainActor in action() }
+            }
+        }
+        let here = button("Was ist hier?", "mappin.and.ellipse") { [weak self] in
             Task { @MainActor in
                 await trip.whatIsHere()
                 self?.showNowPlaying()
-                done()
             }
         }
-
-        let askState = trip.assistant.state
-        let ask = CPListItem(text: askState == .listening ? "Ich höre zu … (tippen zum Senden)" : "Frage stellen",
-                             detailText: trip.assistant.messages.last(where: { !$0.fromUser })?.text ?? "Rückfrage zur Geschichte",
-                             image: UIImage(systemName: "mic"))
-        ask.handler = { _, done in
-            Task { @MainActor in trip.assistant.toggle(); done() }
+        let askTitle: String
+        switch trip.assistant.state {
+        case .idle: askTitle = "Frage stellen"
+        case .listening: askTitle = "Ich höre zu"
+        case .thinking: askTitle = "Einen Moment"
+        case .speaking: askTitle = "Antwort läuft"
         }
-
-        let drive: CPListItem
-        if trip.mode == .idle {
-            drive = CPListItem(text: "Fahrt starten", detailText: "Geschichten automatisch unterwegs",
-                               image: UIImage(systemName: "car.fill"))
-            drive.handler = { _, done in Task { @MainActor in trip.startDriving(); done() } }
-        } else {
-            drive = CPListItem(text: "Fahrt beenden", detailText: trip.statusText, image: UIImage(systemName: "stop.fill"))
-            drive.handler = { _, done in Task { @MainActor in trip.stop(); done() } }
-        }
-
-        let nearby = trip.upcoming.prefix(12).map { entry -> CPListItem in
-            let t = entry.trigger
-            let dist = entry.distance.isFinite
-                ? (entry.distance < 1000 ? "\(Int(entry.distance)) m" : String(format: "%.0f km", entry.distance / 1000)) : ""
-            let item = CPListItem(text: t.title, detailText: [t.placeName, dist].filter { !$0.isEmpty }.joined(separator: " · "))
-            item.isPlaying = trip.player.current?.trigger.storyId == t.storyId
-            item.handler = { [weak self] _, done in
-                Task { @MainActor in
-                    await trip.play(t)
-                    self?.showNowPlaying()
-                    done()
-                }
-            }
-            return item
-        }
-        return [CPListSection(items: [here, ask, drive]),
-                CPListSection(items: Array(nearby), header: "In der Nähe", sectionIndexTitle: nil)]
+        let ask = button(askTitle, trip.assistant.state == .listening ? "waveform" : "mic.fill") { trip.assistant.toggle() }
+        let pause = button(trip.player.isPaused ? "Weiter" : "Pause",
+                           trip.player.isPaused ? "play.fill" : "pause.fill") { trip.player.togglePause() }
+        pause.isEnabled = trip.player.current != nil
+        let next = button("Nächste", "forward.end.fill") { trip.player.skip() }
+        next.isEnabled = trip.player.current != nil
+        let more = button("Erzähl mehr", "text.badge.plus") { Task { await trip.assistant.tellMore() } }
+        more.isEnabled = trip.player.current != nil || trip.lastStory != nil
+        let drive = trip.mode == .idle
+            ? button("Fahrt starten", "car.fill") { trip.startDriving() }
+            : button("Fahrt beenden", "stop.fill") { trip.stop() }
+        return [here, ask, pause, next, more, drive]
     }
 
     @MainActor private func setupNowPlaying() {

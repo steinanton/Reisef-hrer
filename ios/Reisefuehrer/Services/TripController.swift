@@ -27,6 +27,10 @@ final class TripController: ObservableObject {
     @Published private(set) var lastStory: StoryTrigger?
     /// Kurze Rückmeldung für die Oberfläche („Danke“, „Nichts in der Nähe“ …).
     @Published private(set) var toast: String?
+    /// Reisetagebuch: alle gehörten Geschichten mit Zeitpunkt, neueste zuerst (ohne Testfahrten).
+    @Published private(set) var history: [HeardEntry] = HeardEntry.load()
+    /// Gerade zu Ende erzählte Geschichte: der Fahrmodus fragt 15 Sekunden lang nach dem Daumen.
+    @Published private(set) var justFinished: StoryTrigger?
 
     let location = LocationService()
     let player = StoryPlayer()
@@ -64,7 +68,7 @@ final class TripController: ObservableObject {
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         if api == nil { errorText = "Supabase-Key fehlt (ios/Config/Local.xcconfig)." }
         player.onStarted = { [weak self] t in self?.lastStory = t }
-        player.onFinished = { [weak self] t in self?.lastStory = t }
+        player.onFinished = { [weak self] t in self?.lastStory = t; self?.offerFeedback(for: t) }
         player.onHeard = { [weak self] t in self?.markHeard(t) }
         player.cueProvider = { [weak self] t in self?.cue(for: t) }
         Task { await prefetchCues() }
@@ -152,6 +156,7 @@ final class TripController: ObservableObject {
             playedStoryIds = Set(engine.played.keys)
         }
         mode = .idle
+        justFinished = nil
         statusText = "Angehalten"
     }
 
@@ -275,6 +280,7 @@ final class TripController: ObservableObject {
     /// Daumen hoch (+1) oder runter (−1) für die laufende bzw. zuletzt gehörte Geschichte.
     /// Daumen runter überspringt eine laufende Geschichte.
     func vote(_ v: Int, for story: StoryTrigger? = nil) {
+        if story == nil || story?.storyId == justFinished?.storyId { justFinished = nil }
         guard let t = story ?? player.current?.trigger ?? lastStory else { return }
         profile.record(vote: v, for: t)
         profile.save()
@@ -353,8 +359,35 @@ final class TripController: ObservableObject {
     private func markHeard(_ t: StoryTrigger) {
         engine.markPlayed(t.storyId, at: .now)
         playedStoryIds.insert(t.storyId)
-        if mode != .simulating { persistPlayed() }
+        if mode != .simulating {
+            persistPlayed()
+            recordHistory(t)
+        }
     }
+
+    private func recordHistory(_ t: StoryTrigger) {
+        // Dieselbe Geschichte kurz hintereinander (z. B. nochmal gehört) nur einmal eintragen.
+        if let first = history.first, first.trigger.storyId == t.storyId, Date.now.timeIntervalSince(first.at) < 15 * 60 { return }
+        history.insert(HeardEntry(trigger: t, at: .now), at: 0)
+        if history.count > 1000 { history.removeLast(history.count - 1000) }
+        HeardEntry.save(history)
+    }
+
+    func clearHistory() {
+        history = []
+        HeardEntry.save(history)
+    }
+
+    private func offerFeedback(for t: StoryTrigger) {
+        guard mode != .idle else { return }
+        justFinished = t
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(15))
+            if self.justFinished?.storyId == t.storyId { self.justFinished = nil }
+        }
+    }
+
+    func dismissFeedback() { justFinished = nil }
 
     func resetPlayed() {
         engine.resetPlayed()

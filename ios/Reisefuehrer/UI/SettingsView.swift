@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Themenwahl als Kacheln: was unterwegs automatisch erzählt wird, und was die App gelernt hat.
-struct TopicsView: View {
+/// Reiter „Einstellungen“: Häufigkeit, Themen, Musik, und was sonst im Drei-Punkte-Menü steckte.
+struct SettingsView: View {
     @EnvironmentObject var trip: TripController
-    @Environment(\.dismiss) private var dismiss
     @AppStorage("pauseMusic") private var pauseMusic = true
+    @State private var confirmReset = false
+    @State private var confirmClear = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -58,13 +59,57 @@ struct TopicsView: View {
                           systemImage: "hand.thumbsup")
                         .font(.footnote).foregroundStyle(.secondary)
                         .card(padding: 12)
+                    Text("Weiteres").font(Theme.title(20)).padding(.top, 4)
+                    VStack(spacing: 0) {
+                        row("Gehörte Geschichten zurücksetzen", "arrow.counterclockwise") { confirmReset = true }
+                        Divider().padding(.leading, 44)
+                        row("Tagebuch löschen", "book.closed") { confirmClear = true }
+                        Divider().padding(.leading, 44)
+                        row("Einführung noch einmal zeigen", "sparkles") { trip.hasSeenOnboarding = false }
+                    }
+                    .card(padding: 4)
+                    Text("Für Tests").font(Theme.title(20)).padding(.top, 4)
+                    VStack(spacing: 0) {
+                        row("Testfahrt A8 starten", "play.circle") { Task { await trip.startSimulation() } }
+                        Divider().padding(.leading, 44)
+                        NavigationLink { StoryListView().environmentObject(trip) } label: {
+                            rowLabel("Alle Geschichten im Umkreis (\(trip.triggers.count))", "books.vertical", chevron: true)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .card(padding: 4)
                 }
                 .padding()
             }
             .background(Theme.paper)
-            .navigationTitle("Deine Themen")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+            .navigationTitle("Einstellungen")
+            .confirmationDialog("Gehörte Geschichten zurücksetzen?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Zurücksetzen", role: .destructive) { trip.resetPlayed() }
+            } message: {
+                Text("Alle Geschichten werden unterwegs wieder erzählt. Dein Tagebuch unter „Gehört“ bleibt.")
+            }
+            .confirmationDialog("Tagebuch löschen?", isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Tagebuch löschen", role: .destructive) { trip.clearHistory() }
+            } message: {
+                Text("Die Liste unter „Gehört“ wird geleert. Was schon erzählt wurde, bleibt als gehört markiert.")
+            }
         }
+    }
+
+    private func row(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { rowLabel(title, symbol) }.buttonStyle(.plain)
+    }
+
+    private func rowLabel(_ title: String, _ symbol: String, chevron: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+            Text(title).foregroundStyle(.primary)
+            Spacer()
+            if chevron { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 
     private func tile(_ topic: Topic) -> some View {

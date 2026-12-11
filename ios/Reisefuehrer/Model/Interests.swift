@@ -107,19 +107,21 @@ enum Frequency: Int, CaseIterable, Identifiable {
         }
     }
     /// Mindestabstand zwischen zwei automatisch erzählten Geschichten.
+    /// Jede Stufe unterscheidet sich in Abstand UND Qualitätsschwelle, damit sich alle fünf spürbar anders anfühlen.
     var minGap: TimeInterval {
         switch self {
         case .always: 0
         case .often: 60
         case .balanced: 3 * 60
-        case .rare: 5 * 60
-        case .important: 8 * 60
+        case .rare: 6 * 60
+        case .important: 10 * 60
         }
     }
     /// Mindest-Qualitätsurteil (1–10) einer Geschichte.
     var minScore: Int {
         switch self {
-        case .always, .often: 0
+        case .always: 0
+        case .often: 6
         case .balanced: 7
         case .rare: 8
         case .important: 9
@@ -128,10 +130,10 @@ enum Frequency: Int, CaseIterable, Identifiable {
     var explanation: String {
         switch self {
         case .always: "Alles, was es am Weg gibt, eine Geschichte nach der anderen."
-        case .often: "Fast alles, mit mindestens einer Minute Pause dazwischen."
+        case .often: "Fast alles, nur das Schwächste lasse ich weg. Mindestens eine Minute Pause dazwischen."
         case .balanced: "Gute Geschichten, mit etwa drei Minuten Pause dazwischen."
-        case .rare: "Nur die besseren Geschichten, höchstens alle fünf Minuten."
-        case .important: "Nur die besten Geschichten, höchstens alle acht Minuten."
+        case .rare: "Nur sehr gute Geschichten, höchstens alle sechs Minuten."
+        case .important: "Nur die besten Geschichten, höchstens alle zehn Minuten."
         }
     }
 }

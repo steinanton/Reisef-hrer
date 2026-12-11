@@ -1,29 +1,45 @@
 import SwiftUI
 import MapKit
 
-/// Startseite: Karte mit deinen Geschichten, Fahrt starten, was als Nächstes kommt.
+/// Reiter „Aktuell“: vor der Fahrt zum Losfahren, während der Fahrt die Seite für den Beifahrer.
+/// Karte mit Strecke, laufende Geschichte darüber, die zwei Hauptknöpfe wie im Fahrmodus,
+/// und was als Nächstes kommt (Thema und Entfernung, ohne Titel).
 struct HomeView: View {
     @EnvironmentObject var trip: TripController
+    var showDriveMode: () -> Void = {}
+    var openHeard: () -> Void = {}
+    var openSettings: () -> Void = {}
+
     @State private var camera: MapCameraPosition = .automatic
     @State private var follow = true
     @State private var selected: StoryTrigger?
-    @State private var showTopics = false
     @State private var showChat = false
     @State private var showPlayer = false
     @State private var showMap = false
-    @Environment(\.scenePhase) private var scenePhase
+
+    private var isDriving: Bool { trip.mode != .idle }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     mapHeader
-                    VStack(alignment: .leading, spacing: 20) {
-                        statusCard
+                    VStack(alignment: .leading, spacing: 16) {
                         if let err = trip.errorText { warning(err) }
-                        upNext
-                        if trip.player.current == nil, let last = trip.lastStory { lastHeard(last) }
-                        allStoriesLink
+                        locationHint
+                        if !isDriving { startButton }
+                        else if trip.player.current == nil { quietCard }
+                        mainButtons
+                        if trip.assistant.state != .idle || !trip.assistant.transcript.isEmpty || trip.assistant.errorText != nil {
+                            AssistantBanner().environmentObject(trip)
+                                .onTapGesture { showChat = true }
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                        ahead
+                        if !isDriving {
+                            lastTrip
+                            if trip.history.isEmpty { howTo }
+                        }
                     }
                     .padding(.horizontal)
                 }
@@ -32,270 +48,162 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .top)
             .background(Theme.paper)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .bottom) { bottomBar }
             .overlay(alignment: .top) { toast }
             .animation(.spring(duration: 0.35), value: trip.toast)
             .animation(.spring(duration: 0.35), value: trip.player.current?.id)
-            .sheet(item: $selected) { StoryDetailView(trigger: $0).environmentObject(trip) }
-            .sheet(isPresented: $showTopics) { TopicsView().environmentObject(trip) }
+            .animation(.spring(duration: 0.3), value: trip.assistant.state)
+            .sheet(item: $selected) { StorySheet(trigger: $0).environmentObject(trip) }
             .sheet(isPresented: $showChat) {
                 ChatView().environmentObject(trip).presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showPlayer) { NowPlayingView().environmentObject(trip) }
             .fullScreenCover(isPresented: $showMap) { StoryMapView().environmentObject(trip) }
-            .onChange(of: scenePhase) { _, p in
-                if p == .active, trip.mode == .idle { Task { await trip.loadInitial() } }
-            }
-            .task {
-                await trip.loadInitial()
-                // Für automatische Tests im Simulator: -autostartDrive YES
-                if UserDefaults.standard.bool(forKey: "autostartDrive"), trip.mode == .idle { trip.startDriving() }
-            }
             .onChange(of: trip.lastFix) { _, fix in
                 guard follow, let fix else { return }
                 withAnimation(.easeInOut(duration: 0.8)) {
                     camera = .camera(MapCamera(centerCoordinate: .init(latitude: fix.lat, longitude: fix.lon),
-                                               distance: 30_000))
+                                               distance: isDriving ? 18_000 : 30_000,
+                                               heading: isDriving && fix.course >= 0 ? fix.course : 0))
                 }
             }
         }
     }
 
-    // MARK: - Karte
+    // MARK: - Karte mit laufender Geschichte
 
     private var mapHeader: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .bottom) {
             StoryMap(camera: $camera, selected: $selected)
                 .simultaneousGesture(DragGesture().onChanged { _ in follow = false })
-                .frame(height: 330)
+                .frame(height: trip.player.current != nil ? 420 : 340)
                 .mask(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28, style: .continuous))
-            HStack {
-                circleButton("slider.horizontal.3", label: "Themen") { showTopics = true }
+            if trip.player.current != nil {
+                NowPlayingCard(open: { showPlayer = true })
+                    .environmentObject(trip)
+                    .padding(12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .overlay(alignment: .top) {
+            HStack(spacing: 8) {
                 Spacer()
                 if !follow, trip.lastFix != nil {
-                    circleButton("location.fill", label: "Mir folgen") { follow = true; camera = .automatic }
+                    mapButton("Mir folgen", "location.fill") { follow = true; camera = .automatic }
                 }
-                circleButton("arrow.up.left.and.arrow.down.right", label: "Große Karte") { showMap = true }
-                Menu {
-                    Button("Gehörte Geschichten zurücksetzen", systemImage: "arrow.counterclockwise") { trip.resetPlayed() }
-                    Button("Einführung noch einmal zeigen", systemImage: "sparkles") { trip.hasSeenOnboarding = false }
-                } label: { circleIcon("ellipsis") }
-                .accessibilityLabel("Mehr")
+                mapButton("Karte", "arrow.up.left.and.arrow.down.right") { showMap = true }
+                if isDriving {
+                    Button(action: showDriveMode) {
+                        Label("Fahrmodus", systemImage: "car.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14).frame(height: 40)
+                            .background(Color(red: 0.06, green: 0.09, blue: 0.10), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal)
             .padding(.top, 54)
         }
     }
 
-    private func circleButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { circleIcon(symbol) }.accessibilityLabel(label)
-    }
-
-    private func circleIcon(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.primary)
-            .frame(width: 42, height: 42)
-            .background(.regularMaterial, in: Circle())
-            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
-    }
-
-    // MARK: - Fahrt
-
-    private var statusCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(headline).font(Theme.title(26))
-                Spacer()
-                if trip.mode != .idle {
-                    Label(trip.mode == .driving ? "Live" : "Test", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.caption.weight(.bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(trip.mode == .driving ? Color.green : Theme.warm, in: Capsule())
-                        .symbolEffect(.pulse, isActive: true)
-                }
-            }
-            Text(subline).font(.subheadline).foregroundStyle(.secondary)
-            Label("Häufigkeit: \(trip.frequency.label)", systemImage: "dial.medium")
-                .font(.footnote).foregroundStyle(.secondary)
-                .onTapGesture { showTopics = true }
-            if let p = trip.pipelineText {
-                Label(p, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.accent)
-            }
-            if [.denied, .restricted].contains(trip.location.authorization) {
-                Button { openSettings() } label: {
-                    Label("Standort ist nicht erlaubt. Hier in den Einstellungen auf „Immer“ stellen.", systemImage: "location.slash")
-                        .font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.leading)
-                }.buttonStyle(.plain)
-            } else if trip.location.authorization == .authorizedWhenInUse {
-                Button { openSettings() } label: {
-                    Label("Standort steht auf „Beim Verwenden“. Für Geschichten bei gesperrtem Bildschirm hier auf „Immer“ stellen.",
-                          systemImage: "location.circle")
-                        .font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.leading)
-                }.buttonStyle(.plain)
-            }
-            if trip.mode == .idle {
-                HStack {
-                    Label("Zum Losfahren unten auf Start tippen.", systemImage: "arrow.down.circle")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Button { Task { await trip.startSimulation() } } label: {
-                        Label("Testfahrt", systemImage: "play.circle")
-                    }
-                    .buttonStyle(.bordered).controlSize(.small)
-                }
-            }
-        }
-        .card()
-    }
-
-    private func openSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-    }
-
-    private var headline: String {
-        switch trip.mode {
-        case .idle: "Gute Fahrt!"
-        case .driving: "Unterwegs"
-        case .simulating: "Testfahrt A8"
-        }
-    }
-
-    private var subline: String {
-        let n = trip.wantedTriggers.count
-        let heard = trip.triggers.filter { trip.playedStoryIds.contains($0.storyId) }.count
-        switch trip.mode {
-        case .idle:
-            return n == 0 ? "Starte die Fahrt, dann erzähle ich dir, woran du vorbeikommst."
-                          : "\(n) Geschichten im Umkreis von 60 km. Unterwegs lade ich laufend die nächsten nach."
-        case .driving, .simulating:
-            return "\(trip.statusText) · \(heard) von \(trip.triggers.count) gehört"
-        }
-    }
-
-    private func warning(_ text: String) -> some View {
-        Label(text, systemImage: "exclamationmark.triangle.fill")
-            .font(.footnote).foregroundStyle(.orange)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card(padding: 12)
-    }
-
-    // MARK: - Geschichten
-
-    private var nextStories: [(trigger: StoryTrigger, distance: Double)] {
-        trip.upcoming.filter { trip.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }
-    }
-
-    @ViewBuilder private var upNext: some View {
-        let list = Array(nextStories.prefix(12))
-        if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                sectionTitle(trip.lastFix == nil ? "Entdecken" : "Als Nächstes")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(list, id: \.trigger.id) { e in
-                            Button { selected = e.trigger } label: { StoryCard(trigger: e.trigger, distance: e.distance) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal).padding(.vertical, 6)
-                }
-                .padding(.horizontal, -16)
-            }
-        }
-    }
-
-    private func lastHeard(_ t: StoryTrigger) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Zuletzt gehört")
-            HStack(spacing: 12) {
-                StoryBadge(trigger: t)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t.title).font(.headline).lineLimit(2)
-                    Text(t.placeName).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer()
-                VoteButtons(trigger: t)
-            }
-            .card(padding: 12)
-            .onTapGesture { showPlayer = true }
-        }
-    }
-
-    private var allStoriesLink: some View {
-        NavigationLink { StoryListView().environmentObject(trip) } label: {
-            HStack {
-                Image(systemName: "books.vertical").foregroundStyle(Theme.accent)
-                Text("Alle Geschichten").font(.headline)
-                Spacer()
-                Text("\(trip.triggers.count)").foregroundStyle(.secondary)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .card(padding: 14)
+    private func mapButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12).frame(height: 40)
+                .background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
     }
 
-    private func sectionTitle(_ s: String) -> some View {
-        Text(s).font(Theme.title(20))
+    // MARK: - Losfahren und Hauptknöpfe
+
+    private var startButton: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { trip.startDriving() } label: {
+                Label("Fahrt starten", systemImage: "car.fill")
+                    .font(.title3.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .foregroundStyle(.white)
+                    .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            Button(action: openSettings) {
+                HStack(spacing: 6) {
+                    Image(systemName: "slider.horizontal.3")
+                    Text(settingsSummary)
+                    Spacer(minLength: 0)
+                    Text("Ändern").fontWeight(.semibold).foregroundStyle(Theme.accent)
+                }
+                .font(.footnote).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
-    // MARK: - Unten
+    private var settingsSummary: String {
+        let on = Topic.allCases.count - trip.profile.disabled.count
+        return "\(on) von \(Topic.allCases.count) Themen · \(trip.frequency.label)"
+    }
 
-    private var bottomBar: some View {
-        VStack(spacing: 10) {
-            if trip.player.current != nil {
-                MiniPlayer().environmentObject(trip)
-                    .onTapGesture { showPlayer = true }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            if trip.assistant.state != .idle || !trip.assistant.transcript.isEmpty || trip.assistant.errorText != nil {
-                AssistantBanner().environmentObject(trip)
-                    .onTapGesture { showChat = true }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+    private var quietCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(trip.mode == .simulating ? "Testfahrt · Ruhe" : "Ruhe").font(.subheadline).foregroundStyle(.secondary)
+            Text(nextText).font(Theme.title(22))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(padding: 14)
+    }
+
+    private var nextText: String {
+        if trip.lastFix == nil { return "Warte auf GPS …" }
+        guard let d = nextStories.first?.distance, d.isFinite else { return "Ich halte Ausschau." }
+        return "Nächste Geschichte in etwa \(Fmt.distance(d))"
+    }
+
+    private var mainButtons: some View {
+        VStack(spacing: 6) {
             HStack(spacing: 10) {
-                // Großer Start/Stopp-Knopf: im Auto gut zu treffen.
-                Button {
-                    if trip.mode == .idle { trip.startDriving() } else { trip.stop() }
-                } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: trip.mode == .idle ? "play.fill" : "stop.fill").font(.title2.weight(.bold))
-                        Text(trip.mode == .idle ? "Start" : "Stopp").font(.caption.weight(.bold))
-                    }
-                    .frame(width: 76, height: 62)
-                    .foregroundStyle(.white)
-                    .background((trip.mode == .idle ? Color.green : Color.red).gradient,
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .contentTransition(.symbolEffect(.replace))
-                }
-                .accessibilityLabel(trip.mode == .idle ? "Fahrt starten" : "Fahrt beenden")
                 Button { Task { await trip.whatIsHere() } } label: {
                     Label("Was ist hier?", systemImage: "mappin.and.ellipse")
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 62)
-                        .foregroundStyle(.white)
-                        .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(isDriving ? .white : Theme.accent)
+                        .background(isDriving ? AnyShapeStyle(Theme.accent.gradient) : AnyShapeStyle(Theme.accent.opacity(0.14)),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                // Mikrofon hört sofort zu; Antwort kommt gesprochen. Langes Drücken öffnet den Chat.
                 Button { trip.assistant.toggle() } label: {
-                    Image(systemName: micSymbol)
-                        .font(.title2.weight(.semibold))
-                        .frame(width: 62, height: 62)
-                        .foregroundStyle(trip.assistant.state == .listening ? .white : Theme.accent)
+                    Label(micTitle, systemImage: micSymbol)
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(trip.assistant.state == .listening || isDriving ? .white : Theme.warm)
                         .background(trip.assistant.state == .listening ? AnyShapeStyle(Color.red.gradient)
-                                                                       : AnyShapeStyle(Theme.accent.opacity(0.14)),
+                                    : isDriving ? AnyShapeStyle(Theme.warm.gradient) : AnyShapeStyle(Theme.warm.opacity(0.16)),
                                     in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .symbolEffect(.variableColor.iterative, isActive: trip.assistant.state == .listening)
                         .contentTransition(.symbolEffect(.replace))
                 }
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in showChat = true })
                 .accessibilityLabel("Frage stellen")
             }
+            .buttonStyle(.plain)
+            HStack {
+                Spacer()
+                Button("Lieber tippen statt sprechen") { showChat = true }
+                    .font(.footnote.weight(.medium))
+            }
         }
-        .padding(.horizontal).padding(.top, 10).padding(.bottom, 6)
-        .background(.bar)
-        .animation(.spring(duration: 0.3), value: trip.assistant.state)
+    }
+
+    private var micTitle: String {
+        switch trip.assistant.state {
+        case .idle: "Frage stellen"
+        case .listening: "Ich höre zu"
+        case .thinking: "Einen Moment"
+        case .speaking: "Antwort läuft"
+        }
     }
 
     private var micSymbol: String {
@@ -307,6 +215,122 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Was kommt
+
+    private var nextStories: [(trigger: StoryTrigger, distance: Double)] {
+        trip.upcoming.filter { trip.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }
+    }
+
+    @ViewBuilder private var ahead: some View {
+        let list = Array(nextStories.prefix(6))
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(isDriving ? "Auf deiner Strecke" : "In der Nähe").font(Theme.title(20))
+                    Spacer()
+                    if !isDriving {
+                        Text("\(nextStories.count) noch nicht gehört").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(list, id: \.trigger.id) { e in
+                            Button { selected = e.trigger } label: { TeaserChip(trigger: e.trigger, distance: e.distance) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal).padding(.vertical, 6)
+                }
+                .padding(.horizontal, -16)
+                Text("Titel verrate ich erst, wenn wir da sind. Antippen zum Vorhören.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Vor der Fahrt
+
+    @ViewBuilder private var lastTrip: some View {
+        if let first = trip.history.first {
+            let day = trip.history.filter { Calendar.current.isDate($0.at, inSameDayAs: first.at) }
+            let liked = day.filter { trip.myVote(for: $0.trigger) > 0 }.count
+            Button(action: openHeard) {
+                HStack(spacing: 12) {
+                    Image(systemName: "book.fill")
+                        .font(.title3).foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Zuletzt gehört: \(day.count) \(day.count == 1 ? "Geschichte" : "Geschichten")").font(.headline)
+                        Text(lastTripSubtitle(first.at, liked: liked)).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .card(padding: 12)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func lastTripSubtitle(_ date: Date, liked: Int) -> String {
+        let day = Calendar.current.isDateInToday(date) ? "Heute"
+            : Calendar.current.isDateInYesterday(date) ? "Gestern"
+            : date.formatted(.dateTime.day().month(.wide))
+        return liked > 0 ? "\(day) · \(liked) mit Daumen hoch" : day
+    }
+
+    private var howTo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("So geht's").font(Theme.title(20))
+            step(1, "Fahrt starten und das Handy weglegen. Der Fahrmodus öffnet sich von selbst.")
+            step(2, "Kommst du an etwas Spannendem vorbei, erzähle ich davon. Musik wird so lange leiser oder hält an.")
+            step(3, "Fragen? „Frage stellen“ tippen und einfach sprechen.")
+            step(4, "Daumen hoch oder runter nach jeder Geschichte: So lerne ich, was dich interessiert.")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text("\(n)").font(.footnote.weight(.bold)).foregroundStyle(Theme.accent)
+                .frame(width: 24, height: 24)
+                .background(Theme.accent.opacity(0.14), in: Circle())
+            Text(text).font(.subheadline)
+        }
+    }
+
+    // MARK: - Hinweise
+
+    @ViewBuilder private var locationHint: some View {
+        if [.denied, .restricted].contains(trip.location.authorization) {
+            hintButton("Standort ist nicht erlaubt. Hier in den Einstellungen auf „Immer“ stellen.", "location.slash")
+        } else if trip.location.authorization == .authorizedWhenInUse {
+            hintButton("Standort steht auf „Beim Verwenden“. Für Geschichten bei gesperrtem Bildschirm hier auf „Immer“ stellen.",
+                       "location.circle")
+        }
+    }
+
+    private func hintButton(_ text: String, _ symbol: String) -> some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        } label: {
+            Label(text, systemImage: symbol)
+                .font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card(padding: 12)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func warning(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(.footnote).foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(padding: 12)
+    }
+
     @ViewBuilder private var toast: some View {
         if let t = trip.toast {
             Text(t).font(.callout.weight(.medium))
@@ -316,6 +340,156 @@ struct HomeView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .padding(.top, 8)
         }
+    }
+}
+
+/// Die laufende Geschichte als Karte über der Karte: Titel, Restzeit, Steuerung.
+/// Antippen oder nach oben wischen öffnet die große Ansicht mit dem Text zum Mitlesen.
+struct NowPlayingCard: View {
+    @EnvironmentObject var trip: TripController
+    var open: () -> Void
+
+    var body: some View {
+        if let t = trip.player.current?.trigger {
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().fill(Color.secondary.opacity(0.35)).frame(width: 36, height: 4)
+                    .frame(maxWidth: .infinity)
+                HStack {
+                    Text("\(trip.player.isPaused ? "Pausiert" : "Erzählt gerade") · \(t.placeName)").lineLimit(1)
+                    Spacer()
+                    Text("noch " + Fmt.time(max(0, trip.player.duration - trip.player.elapsed))).monospacedDigit()
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                Text(t.title).font(Theme.title(20)).lineLimit(2)
+                ProgressView(value: trip.player.progress).tint(Theme.accent)
+                HStack {
+                    voteButton(-1, t, "hand.thumbsdown", "Gefällt mir nicht")
+                    Spacer()
+                    Button { Task { await trip.assistant.tellMore() } } label: {
+                        Image(systemName: "text.badge.plus").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Erzähl mir mehr")
+                    Spacer()
+                    Button { trip.player.togglePause() } label: {
+                        Image(systemName: trip.player.isPaused ? "play.fill" : "pause.fill")
+                            .font(.title2.weight(.bold)).foregroundStyle(.white)
+                            .frame(width: 52, height: 52)
+                            .background(Theme.accent.gradient, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .accessibilityLabel(trip.player.isPaused ? "Weiter abspielen" : "Pause")
+                    Spacer()
+                    Button { trip.player.skip() } label: {
+                        Image(systemName: "forward.end.fill").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Nächste Geschichte")
+                    Spacer()
+                    voteButton(1, t, "hand.thumbsup", "Gefällt mir")
+                }
+                .foregroundStyle(Theme.accent)
+                .buttonStyle(.plain)
+            }
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .gesture(DragGesture(minimumDistance: 20).onEnded { if $0.translation.height < -30 { open() } })
+        }
+    }
+
+    private func voteButton(_ v: Int, _ t: StoryTrigger, _ symbol: String, _ label: String) -> some View {
+        let on = v > 0 ? trip.myVote(for: t) > 0 : trip.myVote(for: t) < 0
+        return Button { trip.vote(v, for: t) } label: {
+            Image(systemName: on ? symbol + ".fill" : symbol).font(.title3).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// Vorschau auf eine kommende Geschichte: Thema und Entfernung, kein Titel.
+struct TeaserChip: View {
+    let trigger: StoryTrigger
+    let distance: Double
+
+    var body: some View {
+        VStack(spacing: 6) {
+            StoryBadge(trigger: trigger, size: 40)
+            Text(distance.isFinite ? Fmt.distance(distance) : "–")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+            Text(trigger.mainTopic?.label ?? "Geschichte")
+                .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+        }
+        .frame(width: 96)
+        .card(padding: 10)
+    }
+}
+
+/// Was beim Antippen einer Geschichte (Karte, Strecke) aufgeht: Gehörtes im Detail, Ungehörtes nur angeteasert.
+struct StorySheet: View {
+    @EnvironmentObject var trip: TripController
+    let trigger: StoryTrigger
+
+    var body: some View {
+        if trip.playedStoryIds.contains(trigger.storyId) || trip.history.contains(where: { $0.trigger.storyId == trigger.storyId }) {
+            StoryDetailView(trigger: trigger)
+        } else {
+            StoryTeaserView(trigger: trigger).presentationDetents([.height(300)])
+        }
+    }
+}
+
+/// Ungehörte Geschichte: Thema, Entfernung, „Jetzt schon anhören“. Der Titel bleibt eine Überraschung.
+struct StoryTeaserView: View {
+    @EnvironmentObject var trip: TripController
+    @Environment(\.dismiss) private var dismiss
+    let trigger: StoryTrigger
+
+    private var distance: Double? {
+        guard let p = trip.currentPosition else { return nil }
+        return Geo.distance(p.lat, p.lon, trigger.lat, trigger.lon)
+    }
+
+    private var headline: String {
+        let topic = trigger.mainTopic?.label ?? "Eine Geschichte"
+        guard let d = distance else { return topic }
+        return "\(topic) in \(Fmt.distance(d))"
+    }
+
+    private var hint: String {
+        if trip.mode != .idle, let d = distance, let speed = trip.lastFix?.speed, speed > 3, trip.allows(trigger) {
+            let min = max(1, Int((d / speed / 60).rounded()))
+            return "Kommt in etwa \(min) \(min == 1 ? "Minute" : "Minuten") von selbst."
+        }
+        return trip.allows(trigger) ? "Wird erzählt, wenn du dort vorbeikommst."
+                                    : "Thema abgewählt: wird unterwegs nicht von selbst erzählt."
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 14) {
+                StoryBadge(trigger: trigger, size: 56)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(headline).font(Theme.title(22))
+                    Text(hint).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            Button {
+                Task { await trip.listenNow(trigger); dismiss() }
+            } label: {
+                Label("Jetzt schon anhören", systemImage: "play.fill")
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(.white)
+                    .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            Text("Der Titel bleibt bis dahin eine Überraschung.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(20)
+        .padding(.top, 8)
     }
 }
 
@@ -379,40 +553,6 @@ struct StoryPin: View {
         }
         .opacity(wanted ? 1 : 0.45)
         .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
-    }
-}
-
-/// Karte für eine Geschichte in der Leiste „Als Nächstes“.
-struct StoryCard: View {
-    let trigger: StoryTrigger
-    let distance: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                StoryBadge(trigger: trigger, size: 38)
-                Spacer()
-                if distance.isFinite {
-                    Text(Fmt.distance(distance))
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(.quaternary, in: Capsule())
-                }
-            }
-            Text(trigger.title)
-                .font(.system(.headline, design: .serif))
-                .lineLimit(2, reservesSpace: true)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            HStack(spacing: 4) {
-                Image(systemName: "mappin").font(.caption2)
-                Text(trigger.placeName).lineLimit(1)
-                if let d = Fmt.minutes(trigger.durationS) { Text("· \(d)") }
-            }
-            .font(.caption).foregroundStyle(.secondary)
-        }
-        .frame(width: 200, alignment: .topLeading)
-        .card(padding: 14)
     }
 }
 

@@ -38,7 +38,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [location, audio]
         NSLocationWhenInUseUsageDescription: "Der Reiseführer erzählt dir Geschichten zu den Orten, an denen du gerade vorbeifährst. Dafür braucht er deinen Standort."
         NSMicrophoneUsageDescription: "Damit du während der Fahrt Rückfragen zu einer Geschichte stellen kannst, hört der Reiseführer zu, solange du den Mikrofon-Knopf aktiviert hast."
