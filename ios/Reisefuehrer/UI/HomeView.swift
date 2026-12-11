@@ -28,9 +28,6 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     mapHeader
                     VStack(alignment: .leading, spacing: 16) {
-                        if isCompactHeight, trip.player.current != nil {
-                            NowPlayingCard(open: { showPlayer = true }).environmentObject(trip)
-                        }
                         if let err = trip.errorText { warning(err) }
                         locationHint
                         if !isDriving { startButton }
@@ -77,40 +74,62 @@ struct HomeView: View {
 
     // MARK: - Karte mit laufender Geschichte
 
-    private var mapHeader: some View {
-        ZStack(alignment: .bottom) {
-            StoryMap(camera: $camera, selected: $selected)
-                .simultaneousGesture(DragGesture().onChanged { _ in follow = false })
-                .frame(height: isCompactHeight ? 200 : (trip.player.current != nil ? 420 : 340))
-                .mask(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28, style: .continuous))
-            if trip.player.current != nil, !isCompactHeight {
-                NowPlayingCard(open: { showPlayer = true })
-                    .environmentObject(trip)
-                    .padding(12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .overlay(alignment: .top) {
-            HStack(spacing: 8) {
-                Spacer()
-                if !follow, trip.lastFix != nil {
-                    mapButton("Mir folgen", "location.fill") { follow = true; camera = .automatic }
-                }
-                mapButton("Karte", "arrow.up.left.and.arrow.down.right") { showMap = true }
-                if isDriving {
-                    Button(action: showDriveMode) {
-                        Label("Fahrmodus", systemImage: "car.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14).frame(height: 40)
-                            .background(Color(red: 0.06, green: 0.09, blue: 0.10), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+    @ViewBuilder private var mapHeader: some View {
+        if isCompactHeight {
+            // Quer: Karte links, laufende Geschichte rechts daneben, damit nichts unter der Reiterleiste liegt.
+            HStack(alignment: .top, spacing: 12) {
+                storyMap
+                    .frame(height: 230)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(alignment: .top) { mapButtons.padding(.top, 10) }
+                if trip.player.current != nil {
+                    NowPlayingCard(open: { showPlayer = true })
+                        .environmentObject(trip)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal)
-            .padding(.top, isCompactHeight ? 12 : 54)
+            .padding(.top, 12)
+        } else {
+            ZStack(alignment: .bottom) {
+                storyMap
+                    .frame(height: trip.player.current != nil ? 420 : 340)
+                    .mask(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28, style: .continuous))
+                if trip.player.current != nil {
+                    NowPlayingCard(open: { showPlayer = true })
+                        .environmentObject(trip)
+                        .padding(12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .top) { mapButtons.padding(.top, 54) }
         }
+    }
+
+    private var storyMap: some View {
+        StoryMap(camera: $camera, selected: $selected)
+            .simultaneousGesture(DragGesture().onChanged { _ in follow = false })
+    }
+
+    private var mapButtons: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            if !follow, trip.lastFix != nil {
+                mapButton("Mir folgen", "location.fill") { follow = true; camera = .automatic }
+            }
+            mapButton("Karte", "arrow.up.left.and.arrow.down.right") { showMap = true }
+            if isDriving {
+                Button(action: showDriveMode) {
+                    Label("Fahrmodus", systemImage: "car.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 40)
+                        .background(Color(red: 0.06, green: 0.09, blue: 0.10), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, isCompactHeight ? 10 : 16)
     }
 
     private func mapButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {

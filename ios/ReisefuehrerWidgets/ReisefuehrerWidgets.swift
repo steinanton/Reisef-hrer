@@ -27,21 +27,25 @@ struct DriveLiveActivity: Widget {
             let s = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: s.symbol).font(.title2).foregroundStyle(LA.tealLight).padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Text(s.phase == .quiet ? "\(s.heardCount) gehört" : phaseLabel(s.phase))
-                        .font(.caption).foregroundStyle(.secondary)
+                    Image(systemName: s.phase == .listening ? "mic.fill" : s.symbol)
+                        .font(.title2).foregroundStyle(LA.tealLight)
+                        .padding(.leading, 8).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(s.title ?? s.nextText ?? "Ich halte Ausschau.")
-                        .font(.headline).lineLimit(1)
+                    VStack(spacing: 1) {
+                        Text(s.phase == .quiet ? "Ruhe · \(s.heardCount) gehört" : phaseLabel(s.phase))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(s.title ?? s.nextText ?? "Ich halte Ausschau.")
+                            .font(.headline).lineLimit(1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
                         StoryProgress(state: s)
                         ActionRow(state: s, compact: true)
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
                 }
             } compactLeading: {
                 Image(systemName: s.phase == .listening ? "mic.fill" : s.symbol).foregroundStyle(LA.tealLight)
