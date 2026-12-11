@@ -3,7 +3,7 @@
 // und den Standort. Claude antwortet kurz und gesprochen, ElevenLabs vertont die Antwort (schnelles Modell).
 //
 // „Erzähl mir mehr“: { more: true, story_id } – holt den Quellartikel dazu und erzählt ausführlicher weiter.
-// Anfrage:  { question, story_id?, lat?, lon?, course?, speed_kmh?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
+// Anfrage:  { question, story_id?, heard_ids?: string[], lat?, lon?, course?, speed_kmh?, history?: [{ role: "user"|"assistant", text }], voice?: boolean }
 // Antwort:  { answer, audio_b64?, ms }
 // Schutz: Header "x-pipeline-token" = Secret PIPELINE_TOKEN. Kostendeckel gemeinsam mit der Pipeline (_shared/budget.ts).
 
@@ -24,6 +24,7 @@ Stütze dich auf die Geschichte und dein Wissen. Wenn du etwas nicht sicher wei�
 Der Fahrer soll sich auf die Straße konzentrieren: keine Rückfragen, außer die Frage ist wirklich unverständlich. Keine Wegbeschreibungen, für Navigation ist die Navi-App da.
 Die Frage stammt aus einer Spracherkennung und kann Hörfehler enthalten; deute sie wohlwollend.
 Du kannst eine der fertigen Geschichten aus dem Kontext abspielen lassen: Schreib dafür ganz am Ende deiner Antwort in eine eigene Zeile [SPIELE:<id>] mit der id aus der Liste. Tu das nur, wenn der Fahrer es will (zum Beispiel „ja“ auf dein Angebot oder „erzähl mir die Geschichte“), und sag dann nur kurz, dass sie gleich kommt. Biete nie an, etwas abzuspielen, das nicht in dieser Liste steht.
+Fragt der Fahrer allgemein, was es hier noch Spannendes gibt: Erzähle zuerst etwas Neues aus <umgebung>, das in keiner der fertigen Geschichten vorkommt, also eine echte Entdeckung mit einem überraschenden Detail. Geschichten unter „schon gehört“ hat der Fahrer bereits gehört: erzähle sie nicht nach und biete sie nicht an; erwähne sie höchstens, wenn er ausdrücklich danach fragt. Geschichten unter „noch nicht gehört“ erzählst du nicht selbst nach, sondern teaserst eine davon in einem Satz an und fragst, ob du sie abspielen sollst.
 Fragt der Fahrer nach etwas, das er gerade sieht („was ist das da rechts“, „der Berg vor mir“), nutze die Liste <umgebung>: Sie nennt Orte mit Wikipedia-Artikel und wo sie von ihm aus liegen (rechts, links, vorne, hinten, Entfernung). Nimm den plausibelsten Treffer: nahe und große Dinge wie Berge, Seen, Burgen, Kirchen, Orte zuerst. Nenne ihn und erzähl etwas Interessantes dazu. Ist es unklar, nenne die zwei wahrscheinlichsten und sag, dass du es nicht sicher weißt.`;
 
 const MORE = `Der Fahrer hat „Erzähl mir mehr“ gedrückt. Hol jetzt weiter aus: Erzähle die Geschichte fort und gib mehr Zusammenhang, also Vorgeschichte, Hintergründe, was danach geschah und was davon heute noch zu sehen ist.
@@ -112,12 +113,20 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.error("Wikipedia", String(e).slice(0, 200));
     }
+    // Fertige Geschichten in der Nähe, getrennt nach gehört / noch nicht gehört (die App schickt heard_ids).
+    const heard = new Set<string>(Array.isArray(body.heard_ids) ? body.heard_ids.map((x: unknown) => String(x).toLowerCase()) : []);
     const { data: near } = await db.rpc("pipeline_stories_near", { p_lat: lat, p_lon: lon, p_radius_m: 15000 });
     if (near?.length) {
-      const ready = near.filter((n: any) => n.status === "published").slice(0, 12);
-      if (ready.length) {
-        context += `Fertige Geschichten in der Nähe, die die App abspielen kann:\n` +
-          ready.map((n: any) => `[${n.story_id}] ${n.title} (${n.place_name})`).join("\n") + "\n";
+      const ready = near.filter((n: any) => n.status === "published");
+      const fresh = ready.filter((n: any) => !heard.has(String(n.story_id).toLowerCase())).slice(0, 10);
+      const old = ready.filter((n: any) => heard.has(String(n.story_id).toLowerCase())).slice(0, 15);
+      if (fresh.length) {
+        context += `Fertige Geschichten in der Nähe, noch nicht gehört (die App kann sie abspielen):\n` +
+          fresh.map((n: any) => `[${n.story_id}] ${n.title} (${n.place_name})${n.hook ? `: ${n.hook}` : ""}`).join("\n") + "\n";
+      }
+      if (old.length) {
+        context += `Schon gehört (nicht nacherzählen, nicht anbieten):\n` +
+          old.map((n: any) => `${n.title} (${n.place_name})`).join("\n") + "\n";
       }
     }
   }

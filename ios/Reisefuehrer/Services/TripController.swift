@@ -79,7 +79,8 @@ final class TripController: ObservableObject {
             let pos = self.currentPosition
             return .init(storyId: self.player.current?.trigger.storyId ?? self.lastStory?.storyId,
                          lat: pos?.lat, lon: pos?.lon, course: self.heading,
-                         speedKmh: (self.lastFix?.speed ?? -1) >= 0 ? self.lastFix!.speed * 3.6 : nil)
+                         speedKmh: (self.lastFix?.speed ?? -1) >= 0 ? self.lastFix!.speed * 3.6 : nil,
+                         heardIds: Array(self.playedStoryIds))
         }
         a.onBegin = { [weak self] in self?.player.pauseForInterruption() }
         a.onEnd = { [weak self] in self?.player.resumeAfterInterruption() }

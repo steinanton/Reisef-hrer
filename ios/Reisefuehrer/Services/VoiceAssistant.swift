@@ -21,7 +21,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @Published private(set) var errorText: String?
 
     /// Liefert Kontext für die Frage: Geschichte, um die es geht, und Standort.
-    struct Context { var storyId: UUID?; var lat: Double?; var lon: Double?; var course: Double?; var speedKmh: Double? }
+    struct Context { var storyId: UUID?; var lat: Double?; var lon: Double?; var course: Double?; var speedKmh: Double?; var heardIds: [UUID] = [] }
     var context: () -> Context = { Context() }
     var onBegin: () -> Void = {}
     var onEnd: () -> Void = {}
@@ -165,7 +165,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let ctx = context()
         do {
             let r = try await api.ask(question: question, storyId: ctx.storyId, lat: ctx.lat, lon: ctx.lon,
-                                      course: ctx.course, speedKmh: ctx.speedKmh, more: more, history: Array(history))
+                                      course: ctx.course, speedKmh: ctx.speedKmh, more: more,
+                                      heardIds: ctx.heardIds, history: Array(history))
             messages.append(Message(fromUser: false, text: r.text))
             pendingPlay = r.playStoryId
             speak(r.text, audio: r.audio)

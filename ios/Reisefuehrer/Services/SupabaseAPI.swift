@@ -90,7 +90,7 @@ struct SupabaseAPI {
 
     /// Rückfrage im Sprachchat. Antwort als Text und (wenn möglich) als MP3.
     func ask(question: String, storyId: UUID?, lat: Double?, lon: Double?, course: Double? = nil, speedKmh: Double? = nil,
-             more: Bool = false, history: [ChatTurn]) async throws -> (text: String, audio: Data?, playStoryId: UUID?) {
+             more: Bool = false, heardIds: [UUID] = [], history: [ChatTurn]) async throws -> (text: String, audio: Data?, playStoryId: UUID?) {
         var req = URLRequest(url: baseURL.appending(path: "functions/v1/ask"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -103,6 +103,7 @@ struct SupabaseAPI {
         if let course { body["course"] = course }
         if let speedKmh { body["speed_kmh"] = speedKmh }
         if more { body["more"] = true }
+        if !heardIds.isEmpty { body["heard_ids"] = heardIds.prefix(500).map(\.uuidString) }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req.timeoutInterval = 60
         let (data, resp) = try await URLSession.shared.data(for: req)
