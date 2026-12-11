@@ -31,15 +31,6 @@ struct TopicsView: View {
                     }
                     .card(padding: 14)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Reihe").font(Theme.title(20))
-                        Picker("Reihe", selection: $trip.series) {
-                            ForEach(Series.allCases) { Text($0.label).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        Text(seriesHint).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .card(padding: 14)
-                    VStack(alignment: .leading, spacing: 8) {
                         Text("Musik während einer Geschichte").font(Theme.title(20))
                         Picker("Musik", selection: $pauseMusic) {
                             Text("Leiser").tag(false)
@@ -73,16 +64,6 @@ struct TopicsView: View {
             .background(Theme.paper)
             .navigationTitle("Deine Themen")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
-        }
-    }
-
-    private var seriesHint: String {
-        let ns = trip.triggers.filter(Series.isNS).count
-        let other = trip.triggers.count - ns
-        switch trip.series {
-        case .all: return "Alle Geschichten in der Nähe: \(other) allgemeine und \(ns) zum Dritten Reich."
-        case .onlyNS: return "Nur die Reihe zum Dritten Reich und Zweiten Weltkrieg (\(ns) in der Nähe)."
-        case .withoutNS: return "Alles außer der Reihe zum Dritten Reich (\(other) in der Nähe)."
         }
     }
 

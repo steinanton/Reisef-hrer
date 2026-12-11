@@ -97,12 +97,9 @@ final class TripController: ObservableObject {
         return a
     }
 
-    /// Welche Reihe gerade läuft (alle, nur Drittes Reich, ohne Drittes Reich).
-    @Published var series = Series(rawValue: UserDefaults.standard.string(forKey: "series") ?? "") ?? .all {
-        didSet {
-            UserDefaults.standard.set(series.rawValue, forKey: "series")
-        }
-    }
+    /// Reihen-Auswahl wurde wieder entfernt (Antons Wunsch): alle Geschichten laufen mit,
+    /// gesteuert über Themen und Häufigkeit.
+    let series = Series.all
 
     /// Wie oft automatisch erzählt wird (Schieberegler).
     @Published var frequency = Frequency(rawValue: UserDefaults.standard.object(forKey: "frequency") as? Int ?? 2) ?? .balanced {

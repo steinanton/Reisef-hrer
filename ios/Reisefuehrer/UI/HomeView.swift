@@ -119,10 +119,6 @@ struct HomeView: View {
             Label("Häufigkeit: \(trip.frequency.label)", systemImage: "dial.medium")
                 .font(.footnote).foregroundStyle(.secondary)
                 .onTapGesture { showTopics = true }
-            if trip.series != .all {
-                Label("Reihe: \(trip.series.label)", systemImage: "line.3.horizontal.decrease.circle")
-                    .font(.footnote.weight(.medium)).foregroundStyle(Theme.warm)
-            }
             if let p = trip.pipelineText {
                 Label(p, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.accent)
             }
