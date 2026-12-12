@@ -346,13 +346,17 @@ final class TripController: ObservableObject {
             return
         }
         if triggers.isEmpty { await reload(lat: f.lat, lon: f.lon, force: true) }
+        // „Hier“ heißt: Autobahn bis 8 km, Landstraße 4 km, im Ort oder im Stand 2,5 km. Nichts hinter dir.
+        let reach: Double = f.speed >= 25 ? 8_000 : f.speed >= 14 ? 4_000 : 2_500
+        let h = heading
         let ranked = triggers
             .filter { allows($0) && !playedStoryIds.contains($0.storyId) && $0.storyId != player.current?.trigger.storyId }
-            .map { t -> (StoryTrigger, Double) in
-                let km = Geo.distance(f.lat, f.lon, t.lat, t.lon) / 1000
-                return (t, km - 3 * profile.affinity(t))
+            .compactMap { t -> (StoryTrigger, Double)? in
+                let d = Geo.distance(f.lat, f.lon, t.lat, t.lon)
+                guard d <= reach else { return nil }
+                if let h, d > 1_000, Geo.angleDiff(h, Geo.bearing(f.lat, f.lon, t.lat, t.lon)) > 115 { return nil }
+                return (t, d / 1000 - 1.5 * profile.affinity(t))
             }
-            .filter { Geo.distance(f.lat, f.lon, $0.0.lat, $0.0.lon) < 25_000 }
             .sorted { $0.1 < $1.1 }
         guard let best = ranked.first?.0 else {
             // Keine fertige, ungehörte Geschichte: live etwas zum Ort erzählen (Claude + Wikipedia-Umgebung)
@@ -360,7 +364,8 @@ final class TripController: ObservableObject {
             if mode == .driving { Task { await askPipeline(f, force: true) } }
             if assistant.isAvailable, assistant.state == .idle {
                 flash("Ich schaue, was es hier gibt …")
-                await assistant.send("Was ist hier in der Nähe interessant? Erzähl mir die spannendste Geschichte zu diesem Ort oder dem, was ich gerade sehe. Gibt es eine fertige Geschichte in der Liste, die ich noch nicht kenne, spiel sie ab.")
+                let km = Int(reach / 1000)
+                await assistant.send("Was ist hier in der Nähe interessant, höchstens etwa \(km) Kilometer von mir? Erzähl mir die spannendste Geschichte zu diesem Ort oder dem, was ich gerade sehe, nichts weit Entferntes. Gibt es eine fertige Geschichte in dieser Nähe, die ich noch nicht kenne, spiel sie ab.")
             } else {
                 flash("Hier in der Nähe habe ich gerade keine neue Geschichte.")
             }
