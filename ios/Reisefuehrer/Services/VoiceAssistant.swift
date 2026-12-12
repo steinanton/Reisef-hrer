@@ -182,7 +182,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? session.setActive(true)
         if let audio, let p = try? LoudPlayer(data: audio) {
-            p.onFinish = { [weak self] _ in self?.player = nil; self?.endConversationTurn() }
+            p.onFinish = { [weak self] finished in finished.stop(); self?.player = nil; self?.endConversationTurn() }
             player = p
             p.play()
         } else {

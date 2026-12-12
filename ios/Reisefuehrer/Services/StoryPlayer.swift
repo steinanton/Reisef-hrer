@@ -192,6 +192,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             if completed || progress >= 0.75 { onHeard?(t) }
             onFinished?(t)
         }
+        player?.stop()   // Audio-Engine wirklich anhalten, sonst lässt iOS die Session nicht los (Musik bleibt aus)
         player = nil
         progress = 0
         current = nil
@@ -250,8 +251,24 @@ final class StoryPlayer: NSObject, ObservableObject {
     }
 
     private func deactivateSession() {
-        // Andere Apps wieder auf volle Lautstärke bringen.
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        // Andere Apps wieder auf volle Lautstärke bringen bzw. pausierte Musik weiterlaufen lassen.
+        // Läuft noch eine Audio-Engine aus, meldet iOS „busy“: dann kurz danach noch einmal versuchen.
+        do {
+            try session.setActive(false, options: .notifyOthersOnDeactivation)
+            Self.log.notice("SESSION: freigegeben, Musik darf weiter")
+        } catch {
+            Self.log.notice("SESSION: Freigeben fehlgeschlagen (\((error as NSError).code, privacy: .public)), neuer Versuch")
+            Task { @MainActor [weak self] in
+                for delay in [0.3, 1.0, 2.5] {
+                    try? await Task.sleep(for: .seconds(delay))
+                    guard let self, self.current == nil else { return }
+                    if (try? self.session.setActive(false, options: .notifyOthersOnDeactivation)) != nil {
+                        Self.log.notice("SESSION: freigegeben (2. Versuch)")
+                        return
+                    }
+                }
+            }
+        }
     }
 
     @objc private func handleInterruption(_ note: Notification) {
