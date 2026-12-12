@@ -128,6 +128,9 @@ final class TripController: ObservableObject {
     private var lastKnownAuto: Date?
     /// In dieser Fahrt schon automatisch gestartet (auch wenn übersprungen): nicht noch einmal von selbst.
     private var startedThisDrive: Set<UUID> = []
+    /// Je Wahrzeichen-Bündel höchstens zwei Geschichten pro Fahrt.
+    private var bundleCount: [String: Int] = [:]
+    private static let maxPerBundle = 2
     private var scores: [UUID: Int] = [:]
     private var lastAutoStart: Date?
     private var lastStoryEnded: Date?
@@ -175,6 +178,7 @@ final class TripController: ObservableObject {
         loadedCenter = nil   // beim ersten GPS-Punkt frisch vom Server laden
         familiarity.startDrive()
         startedThisDrive = []
+        bundleCount = [:]
         location.start()
         mode = .driving
         statusText = "Warte auf GPS …"
@@ -202,6 +206,7 @@ final class TripController: ObservableObject {
         engine = TriggerEngine()   // eigene, nicht gespeicherte Liste für die Testfahrt
         playedStoryIds = []
         startedThisDrive = []
+        bundleCount = [:]
         if triggers.isEmpty {
             statusText = "Lade Geschichten …"
             await reload(lat: 47.85, lon: 12.3, force: true)
@@ -268,6 +273,7 @@ final class TripController: ObservableObject {
 
     private static let cueKeys: [String] = ["voraus-nah"] + (1...6).map { "voraus-\($0)" }
         + ["rechts", "links"].flatMap { s in ["\(s)-nah", "\(s)-hinten"] + (1...6).map { "\(s)-\($0)" } }
+        + ["norden", "nordosten", "osten", "suedosten", "sueden", "suedwesten", "westen", "nordwesten"].map { "fern-\($0)" }
     private var cueFiles: [String: URL] = [:]
 
     private var cuesTriedAt: Date?
@@ -291,12 +297,19 @@ final class TripController: ObservableObject {
     func cue(for t: StoryTrigger) -> URL? {
         // Ansage am echten Ort: Kennt der Server die Ortslage (place_lat/lon), gilt sie, sonst der Punkt selbst.
         let realPlace = t.placeLat != nil
-        guard t.bearingDeg == nil, realPlace || !Self.noCuePrefixes.contains(where: { t.storySlug.hasPrefix($0) }),
+        guard t.bearingDeg == nil, realPlace || !Self.noCuePrefixes.contains(where: { t.storySlug.contains($0) }),
               let pos = currentPosition, let h = heading else { return nil }
         let place = t.place
         let d = Geo.distance(pos.lat, pos.lon, place.lat, place.lon)
-        // Ferne Orte (Kehlsteinhaus von der A8): keine Richtung ansagen, das wäre zu ungenau.
-        guard d <= 6_500 else { return nil }
+        // Ferne Orte (Kehlsteinhaus von der A8): nur die Himmelsrichtung, für Wahrzeichen.
+        if d > 6_500 {
+            guard t.isLandmark, d <= 40_000 else { return nil }
+            let dirs = ["norden", "nordosten", "osten", "suedosten", "sueden", "suedwesten", "westen", "nordwesten"]
+            let b = Geo.bearing(pos.lat, pos.lon, place.lat, place.lon)
+            let key = "fern-" + dirs[Int(((b + 22.5) / 45).rounded(.down)) % 8]
+            if cueFiles[key] == nil { Task { await prefetchCues() } }
+            return cueFiles[key]
+        }
         var rel = Geo.bearing(pos.lat, pos.lon, place.lat, place.lon) - h
         rel = (rel + 540).truncatingRemainder(dividingBy: 360) - 180
         let side = rel < 0 ? "links" : "rechts"
@@ -489,17 +502,26 @@ final class TripController: ObservableObject {
         // Autobahn: große Kreise voll nutzen; Landstraße und Ort: eher das Nahe erzählen.
         let maxReach: Double = fix.speed >= 25 ? 15_000 : fix.speed >= 14 ? 5_000 : 3_000
         let h = heading
+        let firstTimeHere = mode != .driving || !familiarity.isKnown(fix.lat, fix.lon)
+        // Bündel: nur die nächste ungehörte Geschichte eines Wahrzeichens kommt in Frage, höchstens zwei je Fahrt.
+        var nextInBundle: [String: Int] = [:]
+        for t in wantedTriggers where !playedStoryIds.contains(t.storyId) && !startedThisDrive.contains(t.storyId) {
+            if let b = t.bundle { nextInBundle[b] = min(nextInBundle[b] ?? .max, t.bundleOrder ?? 0) }
+        }
         var windows: [StoryPlanner.Window] = []
         var seen = Set<UUID>()
         for t in wantedTriggers {
             guard !playedStoryIds.contains(t.storyId), !startedThisDrive.contains(t.storyId),
                   t.storyId != player.current?.trigger.storyId,
                   frequency == .always || score(t) >= frequency.minScore,
-                  var w = planner.window(for: t, fix: fix, prev: prev, heading: h, maxReach: maxReach,
+                  t.bundle.map({ (bundleCount[$0] ?? 0) < Self.maxPerBundle && (t.bundleOrder ?? 0) == nextInBundle[$0] }) ?? true,
+                  var w = planner.window(for: t, fix: fix, prev: prev, heading: h, maxReach: t.isLandmark ? 30_000 : maxReach,
                                          duration: durationCache[t.storyId] ?? t.durationS),
                   seen.insert(t.storyId).inserted else { continue }
             // Wertung: Qualität, deine Themen, wie nah du dem Ort kommst.
+            // Erstfahrer: Wahrzeichen zuerst. Nah am Ort: lokale Geschichten gewinnen.
             w.value = Double(score(t)) + 0.7 * profile.affinity(t) + (w.closest < 1_000 ? 1 : w.closest < 3_000 ? 0.5 : 0)
+                + (t.isLandmark && firstTimeHere ? 1.5 : 0)
             windows.append(w)
         }
         let gap = frequency.minGap
@@ -518,6 +540,7 @@ final class TripController: ObservableObject {
         lastAutoStart = fix.timestamp
         if mode == .driving, familiarity.isKnown(fix.lat, fix.lon) { lastKnownAuto = fix.timestamp }
         startedThisDrive.insert(next.trigger.storyId)
+        if let b = next.trigger.bundle { bundleCount[b, default: 0] += 1 }
         let place = next.trigger.place
         Self.log.notice("GESTARTET (Fahrplan): \(next.trigger.title, privacy: .public) (\(next.trigger.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h, Ort \(Int(Geo.distance(fix.lat, fix.lon, place.lat, place.lon)), privacy: .public) m, Plan \(self.plan.count, privacy: .public)")
         enqueueAuto(next.trigger)

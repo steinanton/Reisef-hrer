@@ -215,7 +215,7 @@ async function processCandidate(db: DB, c: any, offPath: number, dryRun: boolean
       return { candidate: c.id, title: c.title, status: "rejected", score: d.score, reason: d.reason };
     }
     const draft = { ...d, tags: d.tags.filter((t) => (TAGS as readonly string[]).includes(t)), radius_km: d.radius_km };
-    const radius = triggerRadius(d.radius_km, offPath);
+    const radius = triggerRadius(d.radius_km, offPath, d.significance);
     if (dryRun) {
       await saveStory(db, c.id, c.source_id, draft, radius, art.url, null);
       return { candidate: c.id, title: c.title, status: "drafted", score: d.score, story: draft };
@@ -290,6 +290,10 @@ async function saveStory(db: DB, candidateId: string, sourceId: string, d: Story
     p_storage_path: v?.path ?? null, p_duration_s: v?.durationS ?? null, p_bytes: v?.bytes ?? null,
   });
   if (error) throw new Error(`Speichern: ${error.message}`);
+  if (d.significance) {
+    const { error: e2 } = await db.from("stories").update({ significance: d.significance }).eq("slug", `wp-${sourceId}`);
+    if (e2) throw new Error(`Bedeutungsstufe: ${e2.message}`);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -298,6 +302,7 @@ async function saveStory(db: DB, candidateId: string, sourceId: string, d: Story
 interface ImportStory {
   pageid?: number; slug?: string; title: string; place_name: string; lat: number; lon: number;
   text: string; tags: string[]; tone: string; hook: string; score?: number; radius_km: number; source_url?: string;
+  significance?: "ort" | "region" | "wahrzeichen";
 }
 
 async function runImport(db: DB, body: any) {
@@ -319,9 +324,9 @@ async function runImport(db: DB, body: any) {
     const draft: StoryDraft = {
       verdict: "story", reason: "", score: s.score ?? 8, hook: s.hook, title: s.title, place_name: s.place_name,
       text: s.text.trim(), tags: s.tags.filter((t) => (TAGS as readonly string[]).includes(t)), tone: s.tone,
-      radius_km: s.radius_km,
+      radius_km: s.radius_km, significance: s.significance,
     };
-    const radius = triggerRadius(s.radius_km, 0);
+    const radius = triggerRadius(s.radius_km, 0, s.significance);
     try {
       const v = body.voice ? await voice(db, cand.id, draft.text) : null;
       await saveStory(db, cand.id, sourceId, draft, radius, s.source_url ?? null, v);

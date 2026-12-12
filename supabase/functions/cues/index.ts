@@ -21,6 +21,11 @@ export function cueTexts(): Record<string, string> {
     for (let n = 1; n <= 6; n++) t[`${key}-${n}`] = `${Wort} von dir, etwa ${ZAHL[n]} Kilometer entfernt.`;
   }
   for (let n = 1; n <= 6; n++) t[`voraus-${n}`] = `Vor dir, etwa ${ZAHL[n]} Kilometer entfernt.`;
+  // Ferne Wahrzeichen (über 6,5 km): nur die Himmelsrichtung.
+  for (const [key, wort] of [["norden", "Norden"], ["nordosten", "Nordosten"], ["osten", "Osten"], ["suedosten", "Südosten"],
+    ["sueden", "Süden"], ["suedwesten", "Südwesten"], ["westen", "Westen"], ["nordwesten", "Nordwesten"]]) {
+    t[`fern-${key}`] = `In der Ferne, Richtung ${wort}.`;
+  }
   return t;
 }
 

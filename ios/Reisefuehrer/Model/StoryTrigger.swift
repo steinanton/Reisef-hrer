@@ -22,6 +22,12 @@ struct StoryTrigger: Codable, Identifiable, Hashable {
     /// Fehlt bei älteren Server-Antworten: dann gilt der Punkt selbst.
     var placeLat: Double? = nil
     var placeLon: Double? = nil
+    /// Bedeutungsstufe: "ort", "region" oder "wahrzeichen" (nil = unbekannt, wie Region behandelt).
+    var significance: String? = nil
+    /// Mehrere Geschichten zum selben Wahrzeichen (z. B. "obersalzberg") und ihre Reihenfolge.
+    var bundle: String? = nil
+    var bundleOrder: Int? = nil
+    var isLandmark: Bool { significance == "wahrzeichen" }
 
     var id: UUID { triggerId }
     var place: (lat: Double, lon: Double) { (placeLat ?? lat, placeLon ?? lon) }
@@ -33,6 +39,7 @@ struct StoryTrigger: Codable, Identifiable, Hashable {
         case bearingDeg = "bearing_deg", bearingToleranceDeg = "bearing_tolerance_deg"
         case routeKm = "route_km", audioHash = "audio_hash", audioPath = "audio_path", durationS = "duration_s"
         case placeLat = "place_lat", placeLon = "place_lon"
+        case significance, bundle, bundleOrder = "bundle_order"
     }
 }
 

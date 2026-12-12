@@ -95,8 +95,11 @@ export function rankCandidates<T extends CandidateLike>(
  * Weiter entfernte Orte behalten ihren eigenen Radius: Große Ziele (See, Berg, Burg) reichen bis zur Strecke,
  * kleine kommen nur für Fahrer, die näher vorbeifahren.
  */
-export function triggerRadius(suggestedKm: number, offPathM: number): number {
+export function triggerRadius(suggestedKm: number, offPathM: number, significance?: string): number {
   const s = Number.isFinite(suggestedKm) ? suggestedKm * 1000 : 2_500;
   const r = offPathM <= 4_000 ? Math.max(s, offPathM + 1_200) : s;
-  return Math.round(Math.max(1_500, Math.min(15_000, r)));
+  // Bedeutungsstufe begrenzt die Reichweite: Ort bis 3 km, Region bis 10 km, Wahrzeichen 15 bis 30 km.
+  if (significance === "wahrzeichen") return Math.round(Math.max(15_000, Math.min(30_000, r)));
+  const cap = significance === "ort" ? 3_000 : significance === "region" ? 10_000 : 15_000;
+  return Math.round(Math.max(1_500, Math.min(cap, r)));
 }

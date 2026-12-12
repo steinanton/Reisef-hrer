@@ -96,6 +96,8 @@ export interface StoryDraft {
   tags: string[];
   tone: string;
   radius_km: number;
+  /** Bedeutungsstufe: ort (nur nah), region (bis ~10 km), wahrzeichen (überregional bekannt, bis ~30 km). */
+  significance?: "ort" | "region" | "wahrzeichen";
 }
 
 const examples = STILBUCH.map((s, i) =>
@@ -134,6 +136,7 @@ Felder:
 - tags: eine bis zwei Kategorien aus: ${TAGS.join(", ")}.
 - tone: ein bis drei Wörter, z. B. heiter, ernst, gruselig, staunend, melancholisch.
 - radius_km: aus welcher Entfernung die Geschichte noch passt, also von wie weit man den Ort sieht oder er für Vorbeifahrende noch Bedeutung hat. Kleiner Ort oder Gebäude 1,5 bis 2,5. Stadt 3 bis 6. Burg, Schloss oder Kloster auf einer Anhöhe bis 8. Großer Berg, See oder Landschaft, die man von weitem sieht, bis 15.
+- significance: Bedeutungsstufe. "ort" = nur interessant, wenn man direkt vorbeikommt (Kapelle, Brücke, Dorfgeschichte). "region" = in der Gegend bekannt, passt im Umkreis von etwa 10 km (Kleinstadt, Kloster, Schloss). "wahrzeichen" = weit über die Region hinaus bekannt, auch ohne Sicht aus bis zu 30 km erzählenswert (Obersalzberg, Zugspitze, Chiemsee, Neuschwanstein). Wahrzeichen sind selten, im Zweifel "region".
 
 Beispielgeschichten:
 
@@ -155,7 +158,7 @@ export async function writeStory(input: {
     schema: {
       type: "object",
       additionalProperties: false,
-      required: ["verdict", "reason", "score", "hook", "title", "place_name", "text", "tags", "tone", "radius_km"],
+      required: ["verdict", "reason", "score", "hook", "title", "place_name", "text", "tags", "tone", "radius_km", "significance"],
       properties: {
         verdict: { type: "string", enum: ["story", "skip"] },
         reason: { type: "string" },
@@ -167,6 +170,7 @@ export async function writeStory(input: {
         tags: { type: "array", items: { type: "string", enum: [...TAGS] } },
         tone: { type: "string" },
         radius_km: { type: "number" },
+        significance: { type: "string", enum: ["ort", "region", "wahrzeichen"] },
       },
     },
   });

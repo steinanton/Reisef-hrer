@@ -70,6 +70,16 @@ final class StoryPlannerTests: XCTestCase {
         XCTAssertEqual(plan[0].distance, 150 * 30, accuracy: 1)
     }
 
+    /// Wahrzeichen 18 km seitlich (Obersalzberg von der A8): mit 30 km Reichweite erzählbar, mit 15 km nicht.
+    func testLandmarkFarAwayHasWindow() {
+        let t = story(radius: 30_000)
+        let p = Geo.offset(t.lat, t.lon, bearing: 0, meters: 18_000)
+        XCTAssertNotNil(planner.window(for: t, fix: Fix(lat: p.lat, lon: p.lon, course: 90, speed: 33),
+                                       prev: nil, heading: 90, maxReach: 30_000, duration: 90))
+        XCTAssertNil(planner.window(for: t, fix: Fix(lat: p.lat, lon: p.lon, course: 90, speed: 33),
+                                    prev: nil, heading: 90, maxReach: 15_000, duration: 90))
+    }
+
     /// Bekannt ab der dritten Fahrt, jede Fahrt zählt je Zelle einmal.
     func testFamiliarityCountsDrives() {
         var f = RouteFamiliarity()
