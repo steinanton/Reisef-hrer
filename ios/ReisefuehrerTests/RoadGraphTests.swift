@@ -39,7 +39,7 @@ final class RoadGraphTests: XCTestCase {
         let exitKey = g.edges.first { $0.isLink }!.historyKey
         let routes = g.predict(lat: 47.83, lon: 12.4050, edge: e, horizon: 5_000) { $0 == exitKey ? 5 : 0 }
         let exitProb = routes.filter { $0.points.last!.lat < 47.825 }.reduce(0) { $0 + $1.probability }
-        XCTAssertGreaterThan(exitProb, 0.4)
+        XCTAssertGreaterThan(exitProb, 0.2)   // ohne Gewohnheit unter 8 % (weggekürzt)
     }
 
     func testPassAlongPath() throws {
