@@ -257,8 +257,13 @@ final class TripController: ObservableObject {
 
     /// Wo liegt der Ort einer Geschichte gerade? Nur für Kreis-Auslöser (Punkt = Ort);
     /// die ersten A8-Geschichten sagen links/rechts schon im Text.
+    /// Von Hand geschriebene Reihen (A8 Drittes Reich, A95): Ihr Punkt liegt an der Autobahn, nicht am Ort
+    /// (z. B. Kehlsteinhaus bei Piding), daher keine Richtungsansage.
+    private static let noCuePrefixes = ["a8-ns-", "a95-"]
+
     func cue(for t: StoryTrigger) -> URL? {
-        guard t.bearingDeg == nil, let pos = currentPosition, let h = heading else { return nil }
+        guard t.bearingDeg == nil, !Self.noCuePrefixes.contains(where: { t.storySlug.hasPrefix($0) }),
+              let pos = currentPosition, let h = heading else { return nil }
         let d = Geo.distance(pos.lat, pos.lon, t.lat, t.lon)
         var rel = Geo.bearing(pos.lat, pos.lon, t.lat, t.lon) - h
         rel = (rel + 540).truncatingRemainder(dividingBy: 360) - 180
