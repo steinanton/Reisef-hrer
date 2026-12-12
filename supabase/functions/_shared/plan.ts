@@ -8,7 +8,19 @@ export interface Position extends LatLon {
   speed_kmh?: number;
 }
 
+/** Straßenart, geschätzt aus dem Tempo: Autobahn ab 90 km/h, Landstraße ab 50, sonst Ort. */
+export type RoadMode = "autobahn" | "land" | "ort";
+export function roadMode(speedKmh: number | undefined): RoadMode {
+  const v = speedKmh ?? 0;
+  return v >= 90 ? "autobahn" : v >= 50 ? "land" : "ort";
+}
+/** Wie weit neben der Strecke gesucht wird: Autobahn weit (man sieht viel, hält nirgends), Landstraße näher. */
+export function maxOffFor(mode: RoadMode): number {
+  return mode === "autobahn" ? 10_000 : mode === "land" ? 4_000 : 3_000;
+}
+
 export interface Lookahead {
+  mode?: RoadMode;
   start: LatLon;
   end: LatLon;
   /** Länge des Vorlaufs in Metern (0 = Richtung unbekannt, dann rundum) */
@@ -35,19 +47,19 @@ export function planLookahead(p: Position): Lookahead {
   const length = lookaheadMeters(p.speed_kmh);
   const end = destination(start, p.course!, length);
   // Straßen sind nicht gerade: neben der Linie 3 km links und rechts abtasten,
-  // dazu einen äußeren Gürtel bei 8 km für das, was man von weitem sieht (Seen, Berge, Burgen, Städte).
+  // auf der Autobahn dazu einen äußeren Gürtel bei 8 km für das, was man von weitem sieht (Seen, Berge, Burgen, Städte).
   for (let d = 0; d <= length; d += 3_000) {
     const c = destination(start, p.course!, d);
     cells.add(cellOf(c));
     cells.add(cellOf(destination(c, p.course! + 90, 3_000)));
     cells.add(cellOf(destination(c, p.course! - 90, 3_000)));
-    if (d % 6_000 === 0) {
+    if (roadMode(p.speed_kmh) === "autobahn" && d % 6_000 === 0) {
       cells.add(cellOf(destination(c, p.course! + 90, 8_000)));
       cells.add(cellOf(destination(c, p.course! - 90, 8_000)));
     }
   }
   cells.add(cellOf(end));
-  return { start, end, length, cells: [...cells] };
+  return { mode: roadMode(p.speed_kmh), start, end, length, cells: [...cells] };
 }
 
 export interface CandidateLike extends LatLon { id: string; status: string }
@@ -61,7 +73,7 @@ export interface Ranked<T> { c: T; along: number; off: number }
 export function rankCandidates<T extends CandidateLike>(
   list: T[], la: Lookahead, opts: { maxOff?: number; minAhead?: number } = {},
 ): Ranked<T>[] {
-  const maxOff = opts.maxOff ?? 10_000;
+  const maxOff = opts.maxOff ?? maxOffFor(la.mode ?? "land");
   const minAhead = opts.minAhead ?? 1_500;
   const out: Ranked<T>[] = [];
   for (const c of list) {

@@ -39,6 +39,11 @@ Deno.test("rankCandidates: nur voraus und nah an der Strecke, nächste zuerst", 
   const at = (d: number, off: number, id: string) => ({ id, status: "shortlisted", ...destination(destination(muc, 180, d), 90, off) });
   const list = [at(12_000, 1_000, "b"), at(5_000, 500, "a"), at(800, 0, "zu-nah"), at(-3_000, 0, "hinten"), at(8_000, 12_000, "abseits")];
   assertEquals(rankCandidates(list, la).map((r) => r.c.id), ["a", "b"]);
+  // Autobahn sucht weiter neben der Strecke als die Landstraße.
+  const wide = [at(8_000, 7_000, "weit")];
+  assertEquals(rankCandidates(wide, la).map((r) => r.c.id), ["weit"]);
+  const land = planLookahead({ ...muc, course: 180, speed_kmh: 70 });
+  assertEquals(rankCandidates(wide, land).length, 0);
 });
 
 Deno.test("triggerRadius: Modellvorschlag, aber Strecke muss den Kreis treffen", () => {

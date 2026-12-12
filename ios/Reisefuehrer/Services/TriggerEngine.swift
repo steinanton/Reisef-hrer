@@ -48,7 +48,9 @@ struct TriggerEngine {
 
         var hits: [(StoryTrigger, Double)] = []
         for t in triggers where !isCoolingDown(t.storyId, now: fix.timestamp) {
-            let reach = Double(t.radiusM) + min(fix.accuracy, maxAccuracyBonus)
+            // Autobahn: große Kreise voll nutzen; Landstraße und Ort: eher das Nahe erzählen.
+            let maxReach: Double = fix.speed >= 25 ? 15_000 : fix.speed >= 14 ? 5_000 : 3_000
+            let reach = min(Double(t.radiusM), maxReach) + min(fix.accuracy, maxAccuracyBonus)
             let d: Double
             if let p = prev {
                 d = Geo.distanceToSegment(pLat: t.lat, pLon: t.lon, aLat: p.lat, aLon: p.lon, bLat: fix.lat, bLon: fix.lon)
