@@ -64,6 +64,8 @@ struct DriveModeView: View {
             Text(trip.mode == .simulating ? "Testfahrt läuft" : "Fahrt läuft")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
             Spacer()
+            frequencyControl
+            Spacer()
             Button(action: onPassenger) {
                 Text("Beifahrer?")
                     .font(.subheadline.weight(.semibold))
@@ -73,6 +75,36 @@ struct DriveModeView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Beifahrer-Ansicht öffnen")
         }
+    }
+
+    /// Häufigkeit mit zwei großen Tasten: weniger / mehr Geschichten.
+    private var frequencyControl: some View {
+        HStack(spacing: 6) {
+            freqButton("minus", label: "Weniger Geschichten", to: Frequency(rawValue: trip.frequency.rawValue + 1))
+            Text(trip.frequency.label)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(minWidth: 86)
+                .accessibilityLabel("Häufigkeit: \(trip.frequency.label)")
+            freqButton("plus", label: "Mehr Geschichten", to: Frequency(rawValue: trip.frequency.rawValue - 1))
+        }
+    }
+
+    private func freqButton(_ symbol: String, label: String, to next: Frequency?) -> some View {
+        Button {
+            guard let next else { return }
+            trip.frequency = next
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .bold))
+                .frame(width: 44, height: 44)
+                .background(Self.tile, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .opacity(next == nil ? 0.35 : 1)
+        .disabled(next == nil)
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder private var statusPanel: some View {
