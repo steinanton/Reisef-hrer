@@ -68,7 +68,11 @@ final class TripController: ObservableObject {
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         if api == nil { errorText = "Supabase-Key fehlt (ios/Config/Local.xcconfig)." }
         player.onStarted = { [weak self] t in self?.lastStory = t }
-        player.onFinished = { [weak self] t in self?.lastStory = t; self?.offerFeedback(for: t) }
+        player.onFinished = { [weak self] t in
+            self?.lastStory = t
+            self?.lastStoryEnded = .now   // die Pause der Häufigkeit zählt ab dem Ende der Geschichte
+            self?.offerFeedback(for: t)
+        }
         player.onHeard = { [weak self] t in self?.markHeard(t) }
         player.cueProvider = { [weak self] t in self?.cue(for: t) }
         Task { await prefetchCues() }
@@ -112,6 +116,7 @@ final class TripController: ObservableObject {
     }
     private var scores: [UUID: Int] = [:]
     private var lastAutoStart: Date?
+    private var lastStoryEnded: Date?
 
     /// Qualität einer Geschichte; die handverlesenen ersten Geschichten ohne Urteil zählen als 8.
     func score(_ t: StoryTrigger) -> Int { scores[t.storyId] ?? 8 }
@@ -119,7 +124,10 @@ final class TripController: ObservableObject {
     /// Darf eine ausgelöste Geschichte jetzt laufen? (Häufigkeit: Qualität und Abstand)
     private func passesFrequency(_ t: StoryTrigger, now: Date) -> Bool {
         guard score(t) >= frequency.minScore else { return false }
-        if let last = lastAutoStart, now.timeIntervalSince(last) < frequency.minGap { return false }
+        // Pause = Stille zwischen zwei Geschichten: solange etwas läuft, warten; danach ab Ende gerechnet.
+        if frequency.minGap > 0, player.current != nil { return false }
+        if let last = lastAutoStart, now.timeIntervalSince(last) < 5 { return false }   // nicht zwei auf einmal
+        if let end = lastStoryEnded, now.timeIntervalSince(end) < frequency.minGap { return false }
         return true
     }
 
@@ -135,8 +143,13 @@ final class TripController: ObservableObject {
 
     /// Restzeit der Pause zwischen zwei automatischen Geschichten (Häufigkeit), sonst nil.
     var gapRemaining: TimeInterval? {
-        guard frequency != .always, let last = lastAutoStart else { return nil }
-        let r = frequency.minGap - Date.now.timeIntervalSince(last)
+        guard frequency != .always, frequency.minGap > 0 else { return nil }
+        if let item = player.current {
+            let rest = (player.duration > 0 ? player.duration : (item.trigger.durationS ?? 90)) - player.elapsed
+            return max(0, rest) + frequency.minGap
+        }
+        guard let end = lastStoryEnded else { return nil }
+        let r = frequency.minGap - Date.now.timeIntervalSince(end)
         return r > 0 ? r : nil
     }
 
