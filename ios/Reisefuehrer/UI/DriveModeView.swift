@@ -60,17 +60,35 @@ struct DriveModeView: View {
     // MARK: - Oben
 
     private var topBar: some View {
+        // Zu wenig Platz: erst „Fahrt läuft“ weglassen, dann „Beifahrer?“ als Symbol. Nie abschneiden.
+        ViewThatFits(in: .horizontal) {
+            topBarRow(showStatus: true, compactPassenger: false)
+            topBarRow(showStatus: false, compactPassenger: false)
+            topBarRow(showStatus: false, compactPassenger: true)
+        }
+    }
+
+    private func topBarRow(showStatus: Bool, compactPassenger: Bool) -> some View {
         HStack {
-            Text(trip.mode == .simulating ? "Testfahrt läuft" : "Fahrt läuft")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
-            Spacer()
-            frequencyControl
-            Spacer()
+            if showStatus {
+                Text(trip.mode == .simulating ? "Testfahrt läuft" : "Fahrt läuft")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
+                    .fixedSize()
+                Spacer(minLength: 8)
+            }
+            frequencyControl.fixedSize()
+            Spacer(minLength: 8)
             Button(action: onPassenger) {
-                Text("Beifahrer?")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12).frame(height: 34)
-                    .overlay(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
+                Group {
+                    if compactPassenger {
+                        Image(systemName: "person.2").font(.system(size: 16, weight: .semibold))
+                            .frame(width: 44, height: 34)
+                    } else {
+                        Text("Beifahrer?").font(.subheadline.weight(.semibold)).fixedSize()
+                            .padding(.horizontal, 12).frame(height: 34)
+                    }
+                }
+                .overlay(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Beifahrer-Ansicht öffnen")
