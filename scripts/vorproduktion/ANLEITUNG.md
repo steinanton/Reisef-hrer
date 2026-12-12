@@ -19,7 +19,11 @@ Lies vor dem ersten Paket (Kopien in `/mnt/project-files/vorproduktion/maßstab/
 - `stilbuch.ts`: die 30 Beispielgeschichten. Ton, Länge (450–750 Zeichen), Dramaturgie treffen.
 
 Kurz: eine einzige packende Geschichte pro Ort, Einstieg mitten hinein, gesprochene kurze Sätze, Pointe am Ende.
-Nur Tatsachen aus dem Artikel. Nie „links/rechts/gleich siehst du“ (Auslöser ist ein Kreis ohne Fahrtrichtung).
+Nur Tatsachen aus dem Artikel.
+
+Richtungsneutral (die App plant selbst, wann sie erzählt, und sagt die Richtung vorher selbst an):
+kein rechts/links, kein „gleich“, „gleich siehst du“, „in wenigen Sekunden“, „vor dir“, „hinter dir“,
+„du bist noch in Bayern“, keine Fahrtrichtung. Erlaubt: „hier“, „hier in der Gegend“, „nicht weit von hier“.
 Mindestens Punktzahl 7, sonst schweigen. Die meisten Orte haben keine Geschichte, das ist in Ordnung.
 
 Rechtlich wichtig (Wikipedia steht unter CC BY-SA): Übernimm nur Tatsachen, nie Formulierungen.
@@ -46,7 +50,7 @@ Pro Paket eine Datei `/mnt/project-files/vorproduktion/ergebnisse/<ID>.json`, er
   "package": "T2-0042",
   "stories": [
     {"pageid": 123, "title": "…", "place_name": "…", "lat": 47.1, "lon": 11.2, "radius_km": 2.5,
-     "tags": ["geschichte"], "tone": "staunend", "hook": "…", "score": 8,
+     "significance": "region", "tags": ["geschichte"], "tone": "staunend", "hook": "…", "score": 8,
      "source_url": "https://de.wikipedia.org/wiki/…", "text": "…"}
   ],
   "rejected": [{"pageid": 456, "title": "…", "score": 5, "reason": "nur Baugeschichte"}],
@@ -54,10 +58,19 @@ Pro Paket eine Datei `/mnt/project-files/vorproduktion/ergebnisse/<ID>.json`, er
 }
 ```
 
-- `lat`/`lon` aus dem Paket übernehmen (Koordinate des Artikels). `pageid` immer angeben.
+- `lat`/`lon` = echte Lage des Ortes: genau die Koordinate des Artikels aus dem Paket, nie ein Punkt an der Straße.
+  `pageid` immer angeben, je pageid höchstens eine Geschichte.
+- `radius_km` = Reichweite, wie weit weg der Ort sein darf, damit die Geschichte noch passt: Einzelgebäude/kleiner Ort
+  1,5–2,5; Stadt 3–6; Burg, Schloss, Kloster auf einer Anhöhe bis 8; großer Berg, See, weite Landschaft bis 15.
+- `significance`: "ort" (nur aus der Nähe relevant, ≤3 km), "region" (≤10 km) oder "wahrzeichen"
+  (über die Region hinaus bekannt, z. B. Zugspitze, Chiemsee, Obersalzberg).
 - `tags`: 1–2 aus geschichte, menschen-schicksale, kriminalfaelle-raetsel, sagen-legenden, katastrophe,
   was-fast-passiert-waere, technik, natur, kultur, essen-trinken, sport, kinder.
 - `rejected`: nur Kandidaten, deren Artikel du gelesen und verworfen hast. Alle anderen gelten als übersprungen.
 - `cells`: alle Zellen des Pakets (auch ohne Geschichte), damit sie als abgesucht gelten.
+
+Prüfe jede Ergebnisdatei vor dem Umbenennen mit
+`python3 /mnt/project-files/vorproduktion/validate.py /mnt/project-files/vorproduktion/ergebnisse/<ID>.json.tmp`
+und behebe alle gemeldeten Fehler.
 
 Melde am Ende kurz: Paket-IDs, Anzahl Geschichten, Anzahl gelesener Artikel. Keine Texte in die Antwort.
