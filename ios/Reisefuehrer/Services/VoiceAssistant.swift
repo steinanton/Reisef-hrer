@@ -34,7 +34,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private var player: AVAudioPlayer?
+    private var player: LoudPlayer?
     private let synth = AVSpeechSynthesizer()
     private var silenceTimer: Timer?
 
@@ -181,8 +181,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? session.setActive(true)
-        if let audio, let p = try? AVAudioPlayer(data: audio) {
-            p.delegate = self
+        if let audio, let p = try? LoudPlayer(data: audio) {
+            p.onFinish = { [weak self] _ in self?.player = nil; self?.endConversationTurn() }
             player = p
             p.play()
         } else {
@@ -211,10 +211,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 }
 
-extension VoiceAssistant: AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.player = nil; self.endConversationTurn() }
-    }
+extension VoiceAssistant: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor in self.endConversationTurn() }
     }

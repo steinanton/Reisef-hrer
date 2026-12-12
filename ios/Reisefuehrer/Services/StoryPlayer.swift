@@ -33,12 +33,12 @@ final class StoryPlayer: NSObject, ObservableObject {
     var onDropped: ((StoryTrigger) -> Void)?
     /// Kurze Richtungsansage vor der Geschichte („Schau mal nach rechts.“), wird beim Start bestimmt.
     var cueProvider: ((StoryTrigger) -> URL?)?
-    private var cuePlayer: AVAudioPlayer?
+    private var cuePlayer: LoudPlayer?
     var onStarted: ((StoryTrigger) -> Void)?
     /// Daumen hoch/runter vom Sperrbildschirm, Lenkrad oder CarPlay.
     var onVote: ((Int) -> Void)?
 
-    private var player: AVAudioPlayer?
+    private var player: LoudPlayer?
     private var timer: Timer?
     private let session = AVAudioSession.sharedInstance()
 
@@ -138,22 +138,22 @@ final class StoryPlayer: NSObject, ObservableObject {
         let item = queue.removeFirst()
         do {
             try activateSession()
-            let p = try AVAudioPlayer(contentsOf: item.file)
-            p.delegate = self
-            p.prepareToPlay()
+            let p = try LoudPlayer(contentsOf: item.file)
+            p.onFinish = { [weak self] finished in
+                guard let self, finished === self.player else { return }   // Ende der Ansage ist nicht das Ende der Geschichte
+                self.finishCurrent(completed: true)
+            }
             // Für automatische Tests im Simulator: -muteAudio YES
             if UserDefaults.standard.bool(forKey: "muteAudio") { p.volume = 0 }
             player = p
             current = item
             isPaused = false
-            if let cueURL = cueProvider?(item.trigger), let cp = try? AVAudioPlayer(contentsOf: cueURL) {
+            if let cueURL = cueProvider?(item.trigger), let cp = try? LoudPlayer(contentsOf: cueURL) {
                 // Ansage sofort, Geschichte direkt danach (gleiche Uhr, keine Lücke).
                 if UserDefaults.standard.bool(forKey: "muteAudio") { cp.volume = 0 }
-                cp.prepareToPlay()
                 cuePlayer = cp
-                let now = p.deviceCurrentTime
-                cp.play(atTime: now + 0.05)
-                p.play(atTime: now + 0.05 + cp.duration + 0.35)
+                cp.play(afterDelay: 0.05)
+                p.play(afterDelay: 0.05 + cp.duration + 0.35)
                 Self.log.notice("ANSAGE: \(cueURL.lastPathComponent, privacy: .public)")
             } else {
                 p.play()
@@ -251,6 +251,7 @@ final class StoryPlayer: NSObject, ObservableObject {
             case .began:
                 guard current != nil else { break }
                 if !isPaused { pausedByInterruption = true }
+                player?.pause(); cuePlayer?.stop(); cuePlayer = nil
                 isPaused = true
                 // Kommt kein Ende (z. B. Musik-App hat übernommen), nach 20 s gemischt weiterspielen,
                 // statt dass die Warteschlange stehen bleibt.
@@ -347,11 +348,4 @@ final class StoryPlayer: NSObject, ObservableObject {
     }
 }
 
-extension StoryPlayer: AVAudioPlayerDelegate {
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in
-            guard player === self.player else { return }   // Ende der Ansage ist nicht das Ende der Geschichte
-            self.finishCurrent(completed: flag)
-        }
-    }
-}
+
