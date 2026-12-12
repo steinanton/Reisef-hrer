@@ -32,6 +32,16 @@ struct SettingsView: View {
                     }
                     .card(padding: 14)
                     VStack(alignment: .leading, spacing: 8) {
+                        Text("Auf bekannten Strecken").font(Theme.title(20))
+                        Picker("Auf bekannten Strecken", selection: $trip.knownRouteMode) {
+                            ForEach(KnownRouteMode.allCases) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        Text(trip.knownRouteMode.explanation + " Bekannt ist eine Strecke ab deiner dritten Fahrt.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .card(padding: 14)
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("Musik während einer Geschichte").font(Theme.title(20))
                         Picker("Musik", selection: $pauseMusic) {
                             Text("Leiser").tag(false)

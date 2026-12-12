@@ -157,6 +157,7 @@ struct DriveModeView: View {
 
     private var quietText: String {
         if trip.lastFix == nil { return "Warte auf GPS …" }
+        if trip.knownRouteHolding { return "Bekannte Strecke, ich halte mich zurück." }
         let next = trip.nextReachable.first
         guard let d = next?.distance, d.isFinite else { return "Ich halte Ausschau." }
         return "Nächste Geschichte in etwa \(Fmt.distance(d))"

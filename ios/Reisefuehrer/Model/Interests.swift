@@ -159,3 +159,31 @@ enum Series: String, CaseIterable, Identifiable {
         }
     }
 }
+
+/// Was auf Strecken passiert, die du schon oft gefahren bist (ab der dritten Fahrt). Antons Wahl 12.12.: alle drei einstellbar.
+enum KnownRouteMode: Int, CaseIterable, Identifiable {
+    case always, sometimes, quiet
+    var id: Int { rawValue }
+    var label: String {
+        switch self {
+        case .always: "Immer Neues"
+        case .sometimes: "Ab und zu"
+        case .quiet: "Still"
+        }
+    }
+    var explanation: String {
+        switch self {
+        case .always: "Auch auf Strecken, die du schon oft gefahren bist, suche ich laufend neue Geschichten und erzähle sie."
+        case .sometimes: "Auf Strecken, die du schon oft gefahren bist, erzähle ich höchstens alle halbe Stunde etwas Neues."
+        case .quiet: "Auf Strecken, die du schon oft gefahren bist, bleibe ich still. „Was ist hier?“ und Fragen gehen trotzdem."
+        }
+    }
+    /// Mindestabstand zwischen zwei neuen Geschichten auf bekannter Strecke (nil = keine).
+    var knownGap: TimeInterval? {
+        switch self {
+        case .always: 0
+        case .sometimes: 30 * 60
+        case .quiet: nil
+        }
+    }
+}

@@ -115,6 +115,19 @@ final class TripController: ObservableObject {
     @Published var frequency = Frequency(rawValue: UserDefaults.standard.object(forKey: "frequency") as? Int ?? 2) ?? .balanced {
         didSet { UserDefaults.standard.set(frequency.rawValue, forKey: "frequency") }
     }
+    /// Was auf oft gefahrenen Strecken passiert (Einstellungen). Start: „Ab und zu“.
+    @Published var knownRouteMode = KnownRouteMode(rawValue: UserDefaults.standard.object(forKey: "knownRouteMode") as? Int ?? 1) ?? .sometimes {
+        didSet { UserDefaults.standard.set(knownRouteMode.rawValue, forKey: "knownRouteMode") }
+    }
+    /// Fahrplan der nächsten Minuten (Erzählfenster), nächste zuerst.
+    @Published private(set) var plan: [StoryPlanner.Planned] = []
+    /// Du fährst gerade eine bekannte Strecke und ich halte mich deshalb zurück.
+    @Published private(set) var knownRouteHolding = false
+    private let planner = StoryPlanner()
+    private var familiarity = RouteFamiliarity.load()
+    private var lastKnownAuto: Date?
+    /// In dieser Fahrt schon automatisch gestartet (auch wenn übersprungen): nicht noch einmal von selbst.
+    private var startedThisDrive: Set<UUID> = []
     private var scores: [UUID: Int] = [:]
     private var lastAutoStart: Date?
     private var lastStoryEnded: Date?
@@ -130,16 +143,6 @@ final class TripController: ObservableObject {
     /// Qualität einer Geschichte; die handverlesenen ersten Geschichten ohne Urteil zählen als 8.
     func score(_ t: StoryTrigger) -> Int { scores[t.storyId] ?? 8 }
 
-    /// Darf eine ausgelöste Geschichte jetzt laufen? (Häufigkeit: Qualität und Abstand)
-    private func passesFrequency(_ t: StoryTrigger, now: Date) -> Bool {
-        guard score(t) >= frequency.minScore else { return false }
-        // Pause = Stille zwischen zwei Geschichten: solange etwas läuft, warten; danach ab Ende gerechnet.
-        if frequency.minGap > 0, player.current != nil { return false }
-        if let last = lastAutoStart, now.timeIntervalSince(last) < 5 { return false }   // nicht zwei auf einmal
-        if let end = lastStoryEnded, now.timeIntervalSince(end) < frequency.minGap { return false }
-        return true
-    }
-
     /// Wird diese Geschichte unterwegs automatisch erzählt? (Themen, Bewertung, Reihe)
     func allows(_ t: StoryTrigger) -> Bool { profile.allows(t) && series.includes(t) }
 
@@ -147,9 +150,6 @@ final class TripController: ObservableObject {
     var wantedTriggers: [StoryTrigger] { triggers.filter(allows) }
 
     static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "fahrt")
-    /// Ausgelöst, aber wegen des Mindestabstands zurückgehalten: wird nach der Pause nachgeholt, wenn noch nah genug.
-    private var gapWaiting: [UUID: (trigger: StoryTrigger, at: Date)] = [:]
-
     /// Restzeit der Pause zwischen zwei automatischen Geschichten (Häufigkeit), sonst nil.
     var gapRemaining: TimeInterval? {
         guard frequency != .always, frequency.minGap > 0 else { return nil }
@@ -173,6 +173,8 @@ final class TripController: ObservableObject {
             playedStoryIds = Set(engine.played.keys)
         }
         loadedCenter = nil   // beim ersten GPS-Punkt frisch vom Server laden
+        familiarity.startDrive()
+        startedThisDrive = []
         location.start()
         mode = .driving
         statusText = "Warte auf GPS …"
@@ -187,6 +189,8 @@ final class TripController: ObservableObject {
             playedStoryIds = Set(engine.played.keys)
         }
         mode = .idle
+        plan = []
+        knownRouteHolding = false
         justFinished = nil
         statusText = "Angehalten"
     }
@@ -197,6 +201,7 @@ final class TripController: ObservableObject {
         player.stopAll()
         engine = TriggerEngine()   // eigene, nicht gespeicherte Liste für die Testfahrt
         playedStoryIds = []
+        startedThisDrive = []
         if triggers.isEmpty {
             statusText = "Lade Geschichten …"
             await reload(lat: 47.85, lon: 12.3, force: true)
@@ -284,10 +289,15 @@ final class TripController: ObservableObject {
     private static let noCuePrefixes = ["a8-ns-", "a95-"]
 
     func cue(for t: StoryTrigger) -> URL? {
-        guard t.bearingDeg == nil, !Self.noCuePrefixes.contains(where: { t.storySlug.hasPrefix($0) }),
+        // Ansage am echten Ort: Kennt der Server die Ortslage (place_lat/lon), gilt sie, sonst der Punkt selbst.
+        let realPlace = t.placeLat != nil
+        guard t.bearingDeg == nil, realPlace || !Self.noCuePrefixes.contains(where: { t.storySlug.hasPrefix($0) }),
               let pos = currentPosition, let h = heading else { return nil }
-        let d = Geo.distance(pos.lat, pos.lon, t.lat, t.lon)
-        var rel = Geo.bearing(pos.lat, pos.lon, t.lat, t.lon) - h
+        let place = t.place
+        let d = Geo.distance(pos.lat, pos.lon, place.lat, place.lon)
+        // Ferne Orte (Kehlsteinhaus von der A8): keine Richtung ansagen, das wäre zu ungenau.
+        guard d <= 6_500 else { return nil }
+        var rel = Geo.bearing(pos.lat, pos.lon, place.lat, place.lon) - h
         rel = (rel + 540).truncatingRemainder(dividingBy: 360) - 180
         let side = rel < 0 ? "links" : "rechts"
         let km = max(1, min(6, Int((d / 1000).rounded())))
@@ -441,11 +451,17 @@ final class TripController: ObservableObject {
     // MARK: - Ablauf
 
     private func handle(_ fix: Fix) {
+        let prev = lastFix
         if let p = lastFix, Geo.distance(p.lat, p.lon, fix.lat, fix.lon) > 30 {
             derivedHeading = Geo.bearing(p.lat, p.lon, fix.lat, fix.lon)
         }
         lastFix = fix
         if mode == .driving { statusText = fix.speed > 1 ? String(format: "%.0f km/h", fix.speed * 3.6) : "Standort ok" }
+        if mode == .driving, fix.accuracy >= 0, fix.accuracy < 100 {
+            let before = familiarity.thisDrive.count
+            familiarity.visit(fix.lat, fix.lon, at: fix.timestamp)
+            if familiarity.thisDrive.count != before { familiarity.save() }
+        }
         Task { await reload(lat: fix.lat, lon: fix.lon) }
         if mode == .driving { Task { await askPipeline(fix) } }
 
@@ -453,24 +469,58 @@ final class TripController: ObservableObject {
         player.dropQueued(reason: "Ort zu weit weg") { t in
             Geo.distance(fix.lat, fix.lon, t.lat, t.lon) > Double(t.radiusM) + 4_000
         }
-        let fired = engine.update(with: fix, triggers: wantedTriggers)
-        guard !fired.isEmpty else { catchUpAfterGap(fix); return }
-        var accepted: [StoryTrigger] = []
-        for t in fired {
-            // Bei „Ständig“ wird alles eingereiht; sonst zählt Qualität und Abstand zur letzten Geschichte.
-            if frequency == .always || passesFrequency(t, now: fix.timestamp) {
-                accepted.append(t)
-                if frequency != .always { lastAutoStart = fix.timestamp }
-                Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
-            } else if score(t) >= frequency.minScore {
-                // Nur der Mindestabstand fehlt: merken und nach der Pause nachholen (siehe catchUpAfterGap).
-                gapWaiting[t.storyId] = (t, fix.timestamp)
-                Self.log.notice("WARTET (Mindestabstand): \(t.storySlug, privacy: .public)")
-            } else {
-                Self.log.notice("GEFILTERT (Bewertung): \(t.storySlug, privacy: .public)")
-            }
+        replan(fix, prev: prev)
+    }
+
+    /// Bekannte Strecke (ab der 3. Fahrt): Darf gerade automatisch etwas Neues kommen?
+    private func knownRouteAllows(_ fix: Fix) -> Bool {
+        guard mode == .driving, familiarity.isKnown(fix.lat, fix.lon) else { return true }
+        guard let gap = knownRouteMode.knownGap else { return false }
+        guard let last = lastKnownAuto else { return true }
+        return fix.timestamp.timeIntervalSince(last) >= gap
+    }
+
+    /// Erzählfenster aller Geschichten in der Gegend berechnen, Fahrplan bauen, und starten, was jetzt dran ist.
+    private func replan(_ fix: Fix, prev: Fix?) {
+        guard fix.accuracy >= 0, fix.accuracy < 200 else { return }
+        let allowed = knownRouteAllows(fix)
+        knownRouteHolding = !allowed
+        guard allowed else { plan = []; return }
+        // Autobahn: große Kreise voll nutzen; Landstraße und Ort: eher das Nahe erzählen.
+        let maxReach: Double = fix.speed >= 25 ? 15_000 : fix.speed >= 14 ? 5_000 : 3_000
+        let h = heading
+        var windows: [StoryPlanner.Window] = []
+        var seen = Set<UUID>()
+        for t in wantedTriggers {
+            guard !playedStoryIds.contains(t.storyId), !startedThisDrive.contains(t.storyId),
+                  t.storyId != player.current?.trigger.storyId,
+                  frequency == .always || score(t) >= frequency.minScore,
+                  var w = planner.window(for: t, fix: fix, prev: prev, heading: h, maxReach: maxReach,
+                                         duration: durationCache[t.storyId] ?? t.durationS),
+                  seen.insert(t.storyId).inserted else { continue }
+            // Wertung: Qualität, deine Themen, wie nah du dem Ort kommst.
+            w.value = Double(score(t)) + 0.7 * profile.affinity(t) + (w.closest < 1_000 ? 1 : w.closest < 3_000 ? 0.5 : 0)
+            windows.append(w)
         }
-        for t in accepted { enqueueAuto(t) }
+        let gap = frequency.minGap
+        var busy: TimeInterval = 0
+        if let item = player.current {
+            let rest = (player.duration > 0 ? player.duration : (item.trigger.durationS ?? 90)) - player.elapsed
+            busy = max(0, rest) + gap + Double(player.queue.count) * 90
+        } else if let end = lastStoryEnded {
+            busy = max(0, gap - Date.now.timeIntervalSince(end))
+        }
+        plan = planner.plan(windows, busyUntil: busy, gap: gap, speed: max(0, fix.speed))
+
+        guard let next = plan.first, next.start <= 1, player.current == nil, player.queue.isEmpty,
+              assistant.state == .idle else { return }
+        if let last = lastAutoStart, fix.timestamp.timeIntervalSince(last) < 5 { return }
+        lastAutoStart = fix.timestamp
+        if mode == .driving, familiarity.isKnown(fix.lat, fix.lon) { lastKnownAuto = fix.timestamp }
+        startedThisDrive.insert(next.trigger.storyId)
+        let place = next.trigger.place
+        Self.log.notice("GESTARTET (Fahrplan): \(next.trigger.title, privacy: .public) (\(next.trigger.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h, Ort \(Int(Geo.distance(fix.lat, fix.lon, place.lat, place.lon)), privacy: .public) m, Plan \(self.plan.count, privacy: .public)")
+        enqueueAuto(next.trigger)
     }
 
     private func enqueueAuto(_ t: StoryTrigger) {
@@ -480,26 +530,9 @@ final class TripController: ObservableObject {
                 player.enqueue(t, file: file)
             } catch {
                 errorText = "Audio für „\(t.title)“ nicht geladen."
-                engine.release(t.storyId)   // beim nächsten Standort noch einmal versuchen
+                startedThisDrive.remove(t.storyId)   // beim nächsten Standort noch einmal versuchen
             }
         }
-    }
-
-    /// Pause vorbei und nichts läuft: die nächstgelegene zurückgehaltene Geschichte nachholen,
-    /// solange sie frisch ist (≤ 10 min) und der Ort noch nah (≤ 4 km).
-    private func catchUpAfterGap(_ fix: Fix) {
-        guard !gapWaiting.isEmpty, gapRemaining == nil, player.current == nil else { return }
-        let fresh = gapWaiting.values.filter {
-            fix.timestamp.timeIntervalSince($0.at) <= 600 && !playedStoryIds.contains($0.trigger.storyId)
-        }
-        .map { ($0.trigger, Geo.distance(fix.lat, fix.lon, $0.trigger.lat, $0.trigger.lon)) }
-        .filter { $0.1 <= 4_000 }
-        .sorted { $0.1 < $1.1 }
-        gapWaiting.removeAll()
-        guard let (t, d) = fresh.first else { return }
-        lastAutoStart = fix.timestamp
-        Self.log.notice("NACHGEHOLT: \(t.storySlug, privacy: .public) (\(Int(d), privacy: .public) m entfernt)")
-        enqueueAuto(t)
     }
 
     private func reload(lat: Double, lon: Double, force: Bool = false) async {
@@ -539,12 +572,20 @@ final class TripController: ObservableObject {
         let unheardNear = wantedTriggers.filter {
             !playedStoryIds.contains($0.storyId) && Geo.distance(fix.lat, fix.lon, $0.lat, $0.lon) < 20_000
         }.count
+        // Bekannte Strecke: „Immer Neues“ legt immer nach, „Ab und zu“ nur, wenn bald wieder etwas kommen darf, „Still“ nie.
+        let known = familiarity.isKnown(fix.lat, fix.lon)
+        let refillAllowed: Bool
+        switch knownRouteMode {
+        case .always: refillAllowed = true
+        case .sometimes: refillAllowed = !known || lastKnownAuto.map { fix.timestamp.timeIntervalSince($0) >= 25 * 60 } ?? true
+        case .quiet: refillAllowed = !known
+        }
         do {
             let r = try await api.generateAhead(
                 lat: fix.lat, lon: fix.lon,
                 course: moving && fix.course >= 0 ? fix.course : nil,
                 speedKmh: fix.speed >= 0 ? fix.speed * 3.6 : nil,
-                refill: unheardNear < 2)
+                refill: unheardNear < 2 && refillAllowed)
             let n = r.newStories ?? 0
             if n > 0 {
                 pipelineText = n == 1 ? "1 neue Geschichte voraus" : "\(n) neue Geschichten voraus"
@@ -559,7 +600,10 @@ final class TripController: ObservableObject {
 
     /// Alle Dateien in Reichweite vorab laden, damit unterwegs kein Funkloch stört.
     private func prefetch(_ list: [StoryTrigger]) async {
-        for t in list { _ = try? await audioFile(for: t) }
+        for t in list {
+            _ = try? await audioFile(for: t)
+            _ = await duration(for: t)   // für den Fahrplan
+        }
     }
 
     private func audioFile(for t: StoryTrigger) async throws -> URL {
@@ -581,6 +625,8 @@ final class TripController: ObservableObject {
 
     /// Geschichten, die von hier aus wirklich noch kommen können, nächste zuerst (für „Nächste Geschichte in …“).
     var nextReachable: [(trigger: StoryTrigger, distance: Double)] {
+        // Unterwegs: genau der Fahrplan, also das, was wirklich als Nächstes kommt.
+        if mode != .idle { return plan.map { ($0.trigger, $0.distance) } }
         guard let f = currentPosition else { return [] }
         let now = Date.now
         let h = heading

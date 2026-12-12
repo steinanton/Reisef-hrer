@@ -18,8 +18,13 @@ struct StoryTrigger: Codable, Identifiable, Hashable {
     let audioHash: String
     let audioPath: String
     let durationS: Double?
+    /// Wo der Ort wirklich liegt (kann vom Erzählbereich abweichen, z. B. Kehlsteinhaus, erzählt von der A8 aus).
+    /// Fehlt bei älteren Server-Antworten: dann gilt der Punkt selbst.
+    var placeLat: Double? = nil
+    var placeLon: Double? = nil
 
     var id: UUID { triggerId }
+    var place: (lat: Double, lon: Double) { (placeLat ?? lat, placeLon ?? lon) }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
 
     enum CodingKeys: String, CodingKey {
@@ -27,6 +32,7 @@ struct StoryTrigger: Codable, Identifiable, Hashable {
         case placeName = "place_name", tags, lat, lon, radiusM = "radius_m"
         case bearingDeg = "bearing_deg", bearingToleranceDeg = "bearing_tolerance_deg"
         case routeKm = "route_km", audioHash = "audio_hash", audioPath = "audio_path", durationS = "duration_s"
+        case placeLat = "place_lat", placeLon = "place_lon"
     }
 }
 
