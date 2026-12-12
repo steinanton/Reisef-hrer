@@ -668,11 +668,12 @@
         "lon": 12.9781
       },
       "trigger": {
-        "lat": 47.79579,
-        "lon": 13.00127,
-        "bearing_deg": 60,
-        "route_km": 132.7,
-        "checked_on_site": false
+        "lat": 47.81779,
+        "lon": 12.82976,
+        "bearing_deg": 149,
+        "route_km": null,
+        "checked_on_site": false,
+        "note": "2026-12-12 per OSRM korrigiert, 11 km vor der Grenze (alter Punkt lag in Salzburg-Maxglan)"
       },
       "audio_file": "29-rupertiwinkel.mp3",
       "text": "Du bist noch in Bayern. Vor gut zweihundert Jahren wärst du hier schon im Salzburger Land gewesen. Die Gegend links der Salzach gehörte bis 1803 den Salzburger Erzbischöfen. Dann kam Napoleon, die Grenzen wurden neu gemischt, und 1816 teilte ein Vertrag das Gebiet: rechts des Flusses Österreich, links Bayern. Nach dem Zweiten Weltkrieg wollte der Salzburger Landeshauptmann das Stück zurückhaben. Die Antwort des bayerischen Ministerpräsidenten Hoegner ist überliefert: Wenn es sein muss, werden unsere bayerischen Bauern ihr Land mit Mistgabeln und Sensen verteidigen. Es musste nicht sein. Die Gegend heißt bis heute Rupertiwinkel, nach dem heiligen Rupert von Salzburg. Und ein Brauch hat die Teilung überlebt: das Aperschnalzen, hüben wie drüben."
