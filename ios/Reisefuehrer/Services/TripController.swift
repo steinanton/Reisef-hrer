@@ -467,11 +467,16 @@ final class TripController: ObservableObject {
         lastPipelineCall = (fix.lat, fix.lon, fix.timestamp)
         defer { pipelineBusy = false }
         if pipelineText == nil { pipelineText = "Suche Geschichten voraus …" }
+        // Strecke schon durchgehört? Dann soll der Server für bekannte Abschnitte Neues nachlegen.
+        let unheardNear = wantedTriggers.filter {
+            !playedStoryIds.contains($0.storyId) && Geo.distance(fix.lat, fix.lon, $0.lat, $0.lon) < 20_000
+        }.count
         do {
             let r = try await api.generateAhead(
                 lat: fix.lat, lon: fix.lon,
                 course: moving && fix.course >= 0 ? fix.course : nil,
-                speedKmh: fix.speed >= 0 ? fix.speed * 3.6 : nil)
+                speedKmh: fix.speed >= 0 ? fix.speed * 3.6 : nil,
+                refill: unheardNear < 2)
             let n = r.newStories ?? 0
             if n > 0 {
                 pipelineText = n == 1 ? "1 neue Geschichte voraus" : "\(n) neue Geschichten voraus"

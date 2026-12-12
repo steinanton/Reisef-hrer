@@ -52,12 +52,14 @@ Nicht auswählen: reine Verwaltungseinheiten ohne Besonderheit, Straßen, Bahnh�
 Sei streng. Lieber zwei starke Kandidaten als sechs mittelmäßige. Null ist eine erlaubte Antwort.
 Bereits erzählte Geschichten in der Gegend sind aufgeführt; wähle nichts, was dieselbe Geschichte noch einmal erzählen würde.`;
 
-export async function triage(places: TriageInput[], existing: string[], maxPicks = 5) {
+const SECOND_ROUND = `Zweite Runde: Die stärksten Orte dieser Gegend sind schon erzählt, und der Fahrer kennt sie. Wähle jetzt aus den übrigen die besten, die eine eigene, wirklich hörenswerte Geschichte tragen könnten, gern mit überraschendem Blickwinkel. Die Messlatte bleibt hoch: Null ist weiterhin eine erlaubte Antwort.`;
+
+export async function triage(places: TriageInput[], existing: string[], maxPicks = 5, secondRound = false) {
   const list = places.map((p) => `${p.id} | ${p.title} | ${p.description || "–"} | ${p.length} Bytes`).join("\n");
   const user = `Bereits erzählt in der Gegend:\n${existing.length ? existing.map((e) => `- ${e}`).join("\n") : "- (nichts)"}\n\n` +
     `Artikel (id | Titel | Kurzbeschreibung | Artikellänge):\n${list}\n\nWähle höchstens ${maxPicks}.`;
   return await structured<{ picks: TriagePick[] }>({
-    system: TRIAGE_SYSTEM,
+    system: secondRound ? `${TRIAGE_SYSTEM}\n\n${SECOND_ROUND}` : TRIAGE_SYSTEM,
     user,
     effort: "low",
     maxTokens: 4000,

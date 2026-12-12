@@ -31,8 +31,8 @@ struct TriggerEngine {
 
     func isCoolingDown(_ storyId: UUID, now: Date) -> Bool {
         if let f = fired[storyId], now.timeIntervalSince(f) < cooldown { return true }
-        guard let t = played[storyId] else { return false }
-        return now.timeIntervalSince(t) < cooldown
+        // Gehörte Geschichten kommen nie wieder automatisch (Antons Entscheidung 12.12.); nochmal hören geht im Reiter „Gehört“.
+        return played[storyId] != nil
     }
 
     /// Liefert neu ausgelöste Trigger in Fahrreihenfolge.

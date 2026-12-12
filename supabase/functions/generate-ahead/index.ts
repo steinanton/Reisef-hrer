@@ -8,7 +8,9 @@
 //  Alles wird gecacht: abgesuchte Zellen, Absagen, Texte, Audio. Spätere Fahrer bekommen es sofort.
 //
 // Modi (Feld "mode" im JSON):
-//  - "ahead"  (Standard)  { lat, lon, course?, speed_kmh?, dry_run?, max_new? }
+//  - "ahead"  (Standard)  { lat, lon, course?, speed_kmh?, dry_run?, max_new?, refill? }
+//    refill: Die App hat auf diesem Abschnitt (fast) alles gehört. Gibt es voraus keine offenen Kandidaten,
+//    holt eine zweite Triage-Runde aus den übersprungenen Orten der schon abgesuchten Zellen weitere Kandidaten.
 //  - "import"             { stories: ImportStory[], voice?: boolean }   von außen geschriebene Texte übernehmen
 //  - "voice"              { candidate_ids: string[] }                    Entwürfe vertonen und veröffentlichen
 //
@@ -82,7 +84,25 @@ async function runAhead(db: DB, body: any) {
   });
   if (e2) throw e2;
   const wanted = dryRun ? ["shortlisted"] : ["shortlisted", "drafted"];
-  const ranked = rankCandidates((near ?? []).filter((c: any) => wanted.includes(c.status)), la);
+  let ranked = rankCandidates((near ?? []).filter((c: any) => wanted.includes(c.status)), la);
+
+  // Nachlegen für schon gefahrene, durchgehörte Strecken.
+  let refilled = 0;
+  if (body.refill === true && ranked.length === 0) {
+    const cells = la.cells.filter((c) => doneSet.has(c))
+      .sort((a, b) => distance(la.start, cellCenter(a)) - distance(la.start, cellCenter(b)));
+    for (const cell of cells) {
+      refilled += await refillCell(db, cell);
+      if (refilled > 0) break;   // eine Zelle je Aufruf reicht, die nächste folgt beim nächsten Aufruf
+    }
+    if (refilled > 0) {
+      const { data: again, error: e5 } = await db.rpc("pipeline_candidates_near", {
+        p_lat: mid.lat, p_lon: mid.lon, p_radius_m: la.length / 2 + 8_000,
+      });
+      if (e5) throw e5;
+      ranked = rankCandidates((again ?? []).filter((c: any) => wanted.includes(c.status)), la);
+    }
+  }
   const pick = ranked.slice(0, maxNew);
 
   const { data: claimed, error: e3 } = await db.rpc("pipeline_claim", {
@@ -103,9 +123,39 @@ async function runAhead(db: DB, body: any) {
     lookahead_km: Math.round(la.length / 100) / 10,
     cells: { total: la.cells.length, scanned_now: todo.length, errors: scanErrors },
     waiting: Math.max(0, ranked.length - pick.length),
+    refilled,
     outcomes,
     new_stories: outcomes.filter((o) => o.status === "done").length,
   };
+}
+
+/** Zweite Triage-Runde: aus den beim ersten Mal übersprungenen Orten einer Zelle die besten übrigen wählen.
+ *  Jeder Ort kommt höchstens einmal in diese Runde (reason wird gesetzt). Gibt die Zahl neuer Kandidaten zurück. */
+async function refillCell(db: DB, cell: string): Promise<number> {
+  const { data: rest, error } = await db.from("place_candidates").select("id, source_id, title, description")
+    .eq("cell", cell).eq("status", "skipped").is("reason", null).limit(80);
+  if (error) throw error;
+  if (!rest?.length) return 0;
+  await guardLlm(db);
+  const c = cellCenter(cell);
+  const { data: existing } = await db.rpc("pipeline_stories_near", { p_lat: c.lat, p_lon: c.lon, p_radius_m: 10_000 });
+  const res = await triage(
+    rest.map((f) => ({ id: f.id, title: f.title, description: f.description ?? "", length: 0 })),
+    (existing ?? []).map((s: any) => `${s.title} (${s.place_name})`),
+    3,
+    true,
+  );
+  await logLlm(db, "triage", res.usage, null, { cell, count: rest.length, round: 2 });
+  const now = new Date().toISOString();
+  const picks = new Map(res.data.picks.filter((p) => rest.some((f) => f.id === p.id)).map((p) => [p.id, p.why]));
+  for (const [id, why] of picks) {
+    await db.from("place_candidates").update({ status: "shortlisted", reason: `2. Runde: ${why}`, updated_at: now }).eq("id", id);
+  }
+  const others = rest.filter((f) => !picks.has(f.id)).map((f) => f.id);
+  if (others.length) {
+    await db.from("place_candidates").update({ reason: "2. Runde: nicht gewählt", updated_at: now }).in("id", others);
+  }
+  return picks.size;
 }
 
 /** Wikipedia-Orte einer Zelle holen und per Triage vorsortieren. */

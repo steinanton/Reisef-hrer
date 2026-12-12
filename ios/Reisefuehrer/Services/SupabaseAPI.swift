@@ -43,7 +43,7 @@ struct SupabaseAPI {
     }
 
     /// Bittet den Server, Geschichten für die Strecke voraus zu erzeugen. Dauert bis zu ~2 Minuten.
-    func generateAhead(lat: Double, lon: Double, course: Double?, speedKmh: Double?) async throws -> AheadResult {
+    func generateAhead(lat: Double, lon: Double, course: Double?, speedKmh: Double?, refill: Bool = false) async throws -> AheadResult {
         var req = URLRequest(url: baseURL.appending(path: "functions/v1/generate-ahead"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -52,6 +52,7 @@ struct SupabaseAPI {
         var body: [String: Any] = ["lat": lat, "lon": lon]
         if let course { body["course"] = course }
         if let speedKmh { body["speed_kmh"] = speedKmh }
+        if refill { body["refill"] = true }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req.timeoutInterval = 170
         let (data, resp) = try await URLSession.shared.data(for: req)
