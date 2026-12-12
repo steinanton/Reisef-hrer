@@ -84,7 +84,8 @@ final class TripController: ObservableObject {
         let a = VoiceAssistant(api: api)
         a.context = { [weak self] in
             guard let self else { return .init() }
-            let pos = self.currentPosition
+            var pos = self.currentPosition
+            if self.askAheadSeconds > 0, let f = self.lastFix { pos = self.projected(f, seconds: self.askAheadSeconds) }
             return .init(storyId: self.player.current?.trigger.storyId ?? self.lastStory?.storyId,
                          lat: pos?.lat, lon: pos?.lon, course: self.heading,
                          speedKmh: (self.lastFix?.speed ?? -1) >= 0 ? self.lastFix!.speed * 3.6 : nil,
@@ -117,6 +118,14 @@ final class TripController: ObservableObject {
     private var scores: [UUID: Int] = [:]
     private var lastAutoStart: Date?
     private var lastStoryEnded: Date?
+    private var askAheadSeconds: TimeInterval = 0
+
+    /// Wo du in `seconds` Sekunden ungefähr bist (geradeaus mit aktuellem Tempo).
+    func projected(_ f: Fix, seconds: TimeInterval) -> (lat: Double, lon: Double) {
+        guard let h = heading, f.speed > 2 else { return (f.lat, f.lon) }
+        let p = Geo.offset(f.lat, f.lon, bearing: h, meters: f.speed * seconds)
+        return (p.lat, p.lon)
+    }
 
     /// Qualität einer Geschichte; die handverlesenen ersten Geschichten ohne Urteil zählen als 8.
     func score(_ t: StoryTrigger) -> Int { scores[t.storyId] ?? 8 }
@@ -346,16 +355,16 @@ final class TripController: ObservableObject {
             return
         }
         if triggers.isEmpty { await reload(lat: f.lat, lon: f.lon, force: true) }
-        // „Hier“ heißt: Autobahn bis 8 km, Landstraße 4 km, im Ort oder im Stand 2,5 km. Nichts hinter dir.
-        let reach: Double = f.speed >= 25 ? 8_000 : f.speed >= 14 ? 4_000 : 2_500
-        let h = heading
+        // „Hier“ = der Ort beim Drücken, um die Rechenzeit vorgerückt (gespeicherte Geschichte ~2 s, Live-Antwort ~10 s).
+        // Nicht weit voraus und nicht weit hinten: Autobahn 3 km, Landstraße 2 km, Ort/Stand 1,5 km.
+        let reach: Double = f.speed >= 25 ? 3_000 : f.speed >= 14 ? 2_000 : 1_500
+        let here = projected(f, seconds: 2)
         let ranked = triggers
             .filter { allows($0) && !playedStoryIds.contains($0.storyId) && $0.storyId != player.current?.trigger.storyId }
             .compactMap { t -> (StoryTrigger, Double)? in
-                let d = Geo.distance(f.lat, f.lon, t.lat, t.lon)
+                let d = Geo.distance(here.lat, here.lon, t.lat, t.lon)
                 guard d <= reach else { return nil }
-                if let h, d > 1_000, Geo.angleDiff(h, Geo.bearing(f.lat, f.lon, t.lat, t.lon)) > 115 { return nil }
-                return (t, d / 1000 - 1.5 * profile.affinity(t))
+                return (t, d / 1000 - 0.5 * profile.affinity(t))
             }
             .sorted { $0.1 < $1.1 }
         guard let best = ranked.first?.0 else {
@@ -364,8 +373,10 @@ final class TripController: ObservableObject {
             if mode == .driving { Task { await askPipeline(f, force: true) } }
             if assistant.isAvailable, assistant.state == .idle {
                 flash("Ich schaue, was es hier gibt …")
-                let km = Int(reach / 1000)
-                await assistant.send("Was ist hier in der Nähe interessant, höchstens etwa \(km) Kilometer von mir? Erzähl mir die spannendste Geschichte zu diesem Ort oder dem, was ich gerade sehe, nichts weit Entferntes. Gibt es eine fertige Geschichte in dieser Nähe, die ich noch nicht kenne, spiel sie ab.")
+                let km = String(format: "%.1f", reach / 1000).replacingOccurrences(of: ".", with: ",")
+                askAheadSeconds = 10   // die Antwort kommt nach ~10 s: Standort so weit vorrücken
+                defer { askAheadSeconds = 0 }
+                await assistant.send("Was ist genau hier, wo ich gerade bin? Erzähl mir das Spannendste zu dem Ort oder dem, was ich gerade sehe, höchstens etwa \(km) Kilometer entfernt, nichts weiter weg. Gibt es eine fertige Geschichte genau hier, die ich noch nicht kenne, spiel sie ab.")
             } else {
                 flash("Hier in der Nähe habe ich gerade keine neue Geschichte.")
             }
