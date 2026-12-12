@@ -85,8 +85,10 @@ struct TriggerEngine {
         let rel = Geo.angleDiff(h, Geo.bearing(lat, lon, t.lat, t.lon))
         if let b = t.bearingDeg {
             guard Geo.angleDiff(h, Double(b)) <= Double(t.bearingToleranceDeg) else { return false }
-            return d <= Double(t.radiusM) || rel <= 100
+            return d <= Double(t.radiusM) || rel <= 80
         }
+        // Außerhalb des Kreises zählt nur, worauf du zufährst; seitlich oder hinten entfernst du dich.
+        if d > Double(t.radiusM) { return rel <= 80 }
         return d < 150 || rel <= circleMaxAngle
     }
 

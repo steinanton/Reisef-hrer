@@ -29,6 +29,11 @@ final class TriggerEngineTests: XCTestCase {
         XCTAssertFalse(e.canStillFire(t, lat: before.lat, lon: before.lon, heading: 270, now: .now))   // Gegenrichtung
         let after = Geo.offset(t.lat, t.lon, bearing: 90, meters: 500)
         XCTAssertFalse(e.canStillFire(t, lat: after.lat, lon: after.lon, heading: 90, now: .now))      // schon vorbei
+        // Kreis-Geschichte seitlich außerhalb des Kreises, du fährst weg (z. B. Wechsel auf die Autobahn): nicht anzeigen.
+        let c = trigger(bearing: nil)
+        let side = Geo.offset(c.lat, c.lon, bearing: 180, meters: 4_000)
+        XCTAssertFalse(e.canStillFire(c, lat: side.lat, lon: side.lon, heading: 90, now: .now))
+        XCTAssertTrue(e.canStillFire(c, lat: side.lat, lon: side.lon, heading: 0, now: .now))
     }
 
     func testFiresOnlyOnce() {
