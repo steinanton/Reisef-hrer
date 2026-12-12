@@ -2,6 +2,7 @@ import Foundation
 import CoreLocation
 import Combine
 import AVFoundation
+import MapKit
 import os
 
 /// Zentrale Steuerung einer Fahrt: Standort -> Auslöse-Logik -> Audio.
@@ -35,6 +36,12 @@ final class TripController: ObservableObject {
     let location = LocationService()
     let player = StoryPlayer()
     lazy var assistant: VoiceAssistant = makeAssistant()
+    /// Optionales Ziel (Route von Apple Karten).
+    let destination = DestinationRoute()
+    /// Straßennetz und wahrscheinliche Strecken voraus.
+    private lazy var roads = RoadService(api: api)
+    /// Wahrscheinliche Strecken voraus (für Fahrplan und Karte).
+    @Published private(set) var routes: [RoutePath] = []
 
     private let api = SupabaseAPI.fromBundle()
     private let cache = AudioCache()
@@ -66,6 +73,7 @@ final class TripController: ObservableObject {
         simulation.isPaused = { [weak self] in self?.player.isActive ?? false }
         player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
+        destination.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         if api == nil { errorText = "Supabase-Key fehlt (ios/Config/Local.xcconfig)." }
         player.onStarted = { [weak self] t in self?.lastStory = t }
         player.onFinished = { [weak self] t in
@@ -177,6 +185,7 @@ final class TripController: ObservableObject {
         }
         loadedCenter = nil   // beim ersten GPS-Punkt frisch vom Server laden
         familiarity.startDrive()
+        roads.startDrive()
         startedThisDrive = []
         bundleCount = [:]
         location.start()
@@ -194,6 +203,7 @@ final class TripController: ObservableObject {
         }
         mode = .idle
         plan = []
+        routes = []
         knownRouteHolding = false
         justFinished = nil
         statusText = "Angehalten"
@@ -327,6 +337,14 @@ final class TripController: ObservableObject {
         if let f = lastFix { return (f.lat, f.lon) }
         if let l = location.lastLocation { return (l.coordinate.latitude, l.coordinate.longitude) }
         return nil
+    }
+
+    // MARK: - Ziel
+
+    func setDestination(_ item: MKMapItem) async {
+        let pos = currentPosition
+        await destination.set(item, from: pos?.lat, pos?.lon)
+        if let e = destination.errorText { flash(e) }
     }
 
     // MARK: - Interessen und Bewertung
@@ -503,6 +521,15 @@ final class TripController: ObservableObject {
         let maxReach: Double = fix.speed >= 25 ? 15_000 : fix.speed >= 14 ? 5_000 : 3_000
         let h = heading
         let firstTimeHere = mode != .driving || !familiarity.isKnown(fix.lat, fix.lon)
+        // Strecke voraus: mit Ziel die Route, sonst der Straße folgen (Wahrscheinlichkeiten an Kreuzungen),
+        // ohne Straßendaten gerade aus.
+        let horizon = max(3_000, min(30_000, max(0, fix.speed) * 900))
+        if mode == .driving { roads.ensureTiles(lat: fix.lat, lon: fix.lon, heading: h, ahead: horizon) }
+        if let r = destination.remaining(from: fix, horizon: horizon) {
+            routes = [r]
+        } else {
+            routes = mode == .driving ? roads.routes(for: fix, heading: h, horizon: horizon) : []
+        }
         // Bündel: nur die nächste ungehörte Geschichte eines Wahrzeichens kommt in Frage, höchstens zwei je Fahrt.
         var nextInBundle: [String: Int] = [:]
         for t in wantedTriggers where !playedStoryIds.contains(t.storyId) && !startedThisDrive.contains(t.storyId) {
@@ -511,12 +538,13 @@ final class TripController: ObservableObject {
         var windows: [StoryPlanner.Window] = []
         var seen = Set<UUID>()
         for t in wantedTriggers {
-            guard !playedStoryIds.contains(t.storyId), !startedThisDrive.contains(t.storyId),
+            guard Geo.distance(fix.lat, fix.lon, t.lat, t.lon) <= horizon + Double(t.radiusM) + 2_000,
+                  !playedStoryIds.contains(t.storyId), !startedThisDrive.contains(t.storyId),
                   t.storyId != player.current?.trigger.storyId,
                   frequency == .always || score(t) >= frequency.minScore,
                   t.bundle.map({ (bundleCount[$0] ?? 0) < Self.maxPerBundle && (t.bundleOrder ?? 0) == nextInBundle[$0] }) ?? true,
                   var w = planner.window(for: t, fix: fix, prev: prev, heading: h, maxReach: t.isLandmark ? 30_000 : maxReach,
-                                         duration: durationCache[t.storyId] ?? t.durationS),
+                                         duration: durationCache[t.storyId] ?? t.durationS, routes: routes),
                   seen.insert(t.storyId).inserted else { continue }
             // Wertung: Qualität, deine Themen, wie nah du dem Ort kommst.
             // Erstfahrer: Wahrzeichen zuerst. Nah am Ort: lokale Geschichten gewinnen.

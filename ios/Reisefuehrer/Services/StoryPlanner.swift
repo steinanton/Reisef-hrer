@@ -12,6 +12,8 @@ struct StoryPlanner {
     var minSpeed: Double = 2
     /// Länge einer Geschichte, wenn sie (noch) unbekannt ist.
     var defaultDuration: TimeInterval = 80
+    /// So sicher musst du an einem Ort vorbeikommen, damit er eingeplant wird.
+    var minPassProbability: Double = 0.6
 
     /// Wann eine Geschichte passt, in Sekunden ab jetzt.
     struct Window: Equatable {
@@ -39,7 +41,7 @@ struct StoryPlanner {
     ///   frühestens beim Eintritt in den Bereich, spätestens kurz nach dem nächsten Punkt.
     /// - Mit Fahrtrichtung (erste A8-Geschichten, Text sagt „gleich“, „rechts“): Start beim Erreichen des Punktes.
     func window(for t: StoryTrigger, fix: Fix, prev: Fix?, heading: Double?, maxReach: Double,
-                duration: TimeInterval?, accuracyBonus: Double = 100) -> Window? {
+                duration: TimeInterval?, accuracyBonus: Double = 100, routes: [RoutePath] = []) -> Window? {
         let dur = (duration ?? 0) > 0 ? duration! : defaultDuration
         let r = min(Double(t.radiusM), maxReach) + min(max(fix.accuracy, 0), accuracyBonus)
         let d = Geo.distance(fix.lat, fix.lon, t.lat, t.lon)
@@ -54,33 +56,44 @@ struct StoryPlanner {
             passedBetween = Geo.distanceToSegment(pLat: t.lat, pLon: t.lon, aLat: p.lat, aLon: p.lon,
                                                   bLat: fix.lat, bLon: fix.lon) <= r
         }
+        func now(_ closest: Double) -> Window {
+            Window(trigger: t, earliest: 0, ideal: 0, latest: 10, duration: dur, closest: closest, value: 0)
+        }
         guard let h = heading, v >= minSpeed else {
             // Stand oder Schritttempo: nur was jetzt in Reichweite ist.
             guard d <= r || passedBetween else { return nil }
             return Window(trigger: t, earliest: 0, ideal: 0, latest: 60, duration: dur, closest: d, value: 0)
         }
-        // Wo liegt der Punkt relativ zur Fahrtrichtung: längs (along) und quer (cross).
-        let rel = (Geo.bearing(fix.lat, fix.lon, t.lat, t.lon) - h) * .pi / 180
-        let along = d * cos(rel)
-        let cross = abs(d * sin(rel))
-        let closest = along > 0 ? cross : d
-        guard closest <= r || passedBetween else { return nil }
-        let half = sqrt(max(0, r * r - cross * cross))
-        let tClosest = max(0, along) / v
-        let tEnter = d <= r ? 0 : max(0, (along - half) / v)
-        let tExit = (along + half) / v
+        let tEnter: Double, tClosest: Double, tExit: Double, closest: Double
+        if !routes.isEmpty {
+            // Entlang der wahrscheinlichen Strecken: Wie sicher kommst du vorbei, und wann?
+            var pPass = 0.0
+            var best: (prob: Double, pass: (enter: Double, closestAt: Double, closest: Double, exit: Double))?
+            for route in routes {
+                guard let ps = route.pass(lat: t.lat, lon: t.lon, r: r) else { continue }
+                pPass += route.probability
+                if best == nil || route.probability > best!.prob { best = (route.probability, ps) }
+            }
+            guard let ps = best?.pass, pPass >= minPassProbability else { return passedBetween ? now(d) : nil }
+            (tEnter, tClosest, tExit, closest) = (ps.enter / v, ps.closestAt / v, ps.exit / v, ps.closest)
+        } else {
+            // Ohne Straßendaten: gerade voraus. Wo liegt der Punkt: längs (along) und quer (cross).
+            let rel = (Geo.bearing(fix.lat, fix.lon, t.lat, t.lon) - h) * .pi / 180
+            let along = d * cos(rel)
+            let cross = abs(d * sin(rel))
+            let c = along > 0 ? cross : d
+            guard c <= r else { return passedBetween ? now(c) : nil }
+            if along < -v * lateStart { return passedBetween ? now(c) : nil }   // schon vorbei
+            let half = sqrt(max(0, r * r - cross * cross))
+            (tEnter, tClosest, tExit, closest) = (d <= r ? 0 : max(0, (along - half) / v), max(0, along) / v, (along + half) / v, c)
+        }
         if t.bearingDeg != nil {
             // Fester Punkt: beim Erreichen erzählen, nicht lange danach.
-            if passedBetween && d > r { return Window(trigger: t, earliest: 0, ideal: 0, latest: 10, duration: dur, closest: closest, value: 0) }
             let latest = min(tEnter + 15, max(tExit, 0))
-            guard latest >= 0 else { return nil }
             return Window(trigger: t, earliest: tEnter, ideal: tEnter, latest: latest, duration: dur, closest: closest, value: 0)
         }
         let latest = min(tClosest + lateStart, max(tExit, 0))
-        if latest < 0 || (along < 0 && d > r) {
-            return passedBetween ? Window(trigger: t, earliest: 0, ideal: 0, latest: 10, duration: dur, closest: closest, value: 0) : nil
-        }
-        if along < -v * lateStart { return nil }   // schon vorbei
+        guard latest >= 0 else { return passedBetween ? now(closest) : nil }
         let ideal = min(max(tClosest - dur / 3, tEnter), latest)
         return Window(trigger: t, earliest: tEnter, ideal: ideal, latest: latest, duration: dur, closest: closest, value: 0)
     }

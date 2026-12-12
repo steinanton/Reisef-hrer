@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var showChat = false
     @State private var showPlayer = false
     @State private var showMap = false
+    @State private var showDestination = false
     /// Quer ist die Höhe knapp: dann steht die laufende Geschichte unter der Karte statt darüber.
     @Environment(\.verticalSizeClass) private var vClass
     private var isCompactHeight: Bool { vClass == .compact }
@@ -61,6 +62,7 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showPlayer) { NowPlayingView().environmentObject(trip) }
             .fullScreenCover(isPresented: $showMap) { StoryMapView().environmentObject(trip) }
+            .sheet(isPresented: $showDestination) { DestinationSearchView().environmentObject(trip) }
             .onChange(of: trip.lastFix) { _, fix in
                 guard follow, let fix else { return }
                 withAnimation(.easeInOut(duration: 0.8)) {
@@ -156,6 +158,7 @@ struct HomeView: View {
                     .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)
+            destinationRow
             Button(action: openSettings) {
                 HStack(spacing: 6) {
                     Image(systemName: "slider.horizontal.3")
@@ -169,6 +172,22 @@ struct HomeView: View {
         }
     }
 
+    /// Ziel ist freiwillig: mit Ziel plane ich entlang der Route.
+    private var destinationRow: some View {
+        Button { showDestination = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: trip.destination.isSet ? "flag.checkered" : "flag")
+                Text(trip.destination.name.map { "Ziel: \($0)" } ?? "Wohin? (freiwillig)")
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if trip.destination.isRouting { ProgressView().controlSize(.mini) }
+                Text(trip.destination.isSet ? "Ändern" : "Ziel wählen").fontWeight(.semibold).foregroundStyle(Theme.accent)
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var settingsSummary: String {
         let on = Topic.allCases.count - trip.profile.disabled.count
         return "\(on) von \(Topic.allCases.count) Themen · \(trip.frequency.label)"
@@ -178,6 +197,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(trip.mode == .simulating ? "Testfahrt · Ruhe" : "Ruhe").font(.subheadline).foregroundStyle(.secondary)
             Text(nextText).font(Theme.title(22))
+            destinationRow.padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 14)

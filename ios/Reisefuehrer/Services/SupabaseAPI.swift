@@ -152,6 +152,24 @@ struct SupabaseAPI {
         return out
     }
 
+    /// Straßennetz-Kachel: zuerst aus dem öffentlichen Speicher, sonst von der Edge Function „roads“ (holt und speichert sie).
+    func roadTile(_ tile: String) async throws -> Data {
+        let url = baseURL.appending(path: "storage/v1/object/public/roads/v1/\(tile).json")
+        if let (data, resp) = try? await URLSession.shared.data(from: url),
+           (resp as? HTTPURLResponse)?.statusCode == 200 { return data }
+        guard !pipelineToken.isEmpty else { throw URLError(.userAuthenticationRequired) }
+        var req = URLRequest(url: baseURL.appending(path: "functions/v1/roads"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue(pipelineToken, forHTTPHeaderField: "x-pipeline-token")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["tile": tile])
+        req.timeoutInterval = 90
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
     func publicAudioURL(path: String) -> URL {
         baseURL.appending(path: "storage/v1/object/public/audio/\(path)")
     }
