@@ -74,6 +74,20 @@ struct TriggerEngine {
         return unique
     }
 
+    /// Kann diese Geschichte von hier aus überhaupt noch auslösen? (Für die Anzeige „Nächste Geschichte“:
+    /// gesperrt, falsche Fahrtrichtung oder schon hinter dir zählt nicht.)
+    func canStillFire(_ t: StoryTrigger, lat: Double, lon: Double, heading: Double?, now: Date) -> Bool {
+        if isCoolingDown(t.storyId, now: now) { return false }
+        guard let h = heading else { return true }
+        let d = Geo.distance(lat, lon, t.lat, t.lon)
+        let rel = Geo.angleDiff(h, Geo.bearing(lat, lon, t.lat, t.lon))
+        if let b = t.bearingDeg {
+            guard Geo.angleDiff(h, Double(b)) <= Double(t.bearingToleranceDeg) else { return false }
+            return d <= Double(t.radiusM) || rel <= 100
+        }
+        return d < 150 || rel <= circleMaxAngle
+    }
+
     private func effectiveCourse(fix: Fix, prev: Fix?) -> Double? {
         if fix.course >= 0, fix.speed >= minSpeedForCourse { return fix.course }
         if let p = prev, Geo.distance(p.lat, p.lon, fix.lat, fix.lon) > 30 {

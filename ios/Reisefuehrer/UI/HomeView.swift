@@ -243,7 +243,7 @@ struct HomeView: View {
     // MARK: - Was kommt
 
     private var nextStories: [(trigger: StoryTrigger, distance: Double)] {
-        trip.upcoming.filter { trip.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }
+        trip.nextReachable
     }
 
     @ViewBuilder private var ahead: some View {

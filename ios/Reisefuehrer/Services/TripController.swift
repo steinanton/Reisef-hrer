@@ -130,6 +130,7 @@ final class TripController: ObservableObject {
     var wantedTriggers: [StoryTrigger] { triggers.filter(allows) }
 
     static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "fahrt")
+    private var gapWaitLogged = Set<UUID>()
 
     // MARK: - Steuerung
 
@@ -408,17 +409,21 @@ final class TripController: ObservableObject {
 
         let fired = engine.update(with: fix, triggers: wantedTriggers)
         guard !fired.isEmpty else { return }
-        for t in fired {
-            Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
-        }
         var accepted: [StoryTrigger] = []
         for t in fired {
             // Bei „Ständig“ wird alles eingereiht; sonst zählt Qualität und Abstand zur letzten Geschichte.
             if frequency == .always || passesFrequency(t, now: fix.timestamp) {
                 accepted.append(t)
                 if frequency != .always { lastAutoStart = fix.timestamp }
+                Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
+            } else if score(t) >= frequency.minScore {
+                // Nur der Mindestabstand fehlt: wieder freigeben, damit sie noch kommt, solange du in Reichweite bist.
+                engine.release(t.storyId)
+                if gapWaitLogged.insert(t.storyId).inserted {
+                    Self.log.notice("WARTET (Mindestabstand): \(t.storySlug, privacy: .public)")
+                }
             } else {
-                Self.log.notice("GEFILTERT (Häufigkeit): \(t.storySlug, privacy: .public)")
+                Self.log.notice("GEFILTERT (Bewertung): \(t.storySlug, privacy: .public)")
             }
         }
         for t in accepted {
@@ -510,6 +515,19 @@ final class TripController: ObservableObject {
     }
 
     // MARK: - Für die Anzeige
+
+    /// Geschichten, die von hier aus wirklich noch kommen können, nächste zuerst (für „Nächste Geschichte in …“).
+    var nextReachable: [(trigger: StoryTrigger, distance: Double)] {
+        guard let f = currentPosition else { return [] }
+        let now = Date.now
+        let h = heading
+        return upcoming.filter { item in
+            let t = item.trigger
+            return allows(t) && !playedStoryIds.contains(t.storyId)
+                && (frequency == .always || score(t) >= frequency.minScore)
+                && engine.canStillFire(t, lat: f.lat, lon: f.lon, heading: h, now: now)
+        }
+    }
 
     /// Nächste Geschichte vor dem Fahrzeug (Luftlinie).
     var upcoming: [(trigger: StoryTrigger, distance: Double)] {

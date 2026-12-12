@@ -90,7 +90,7 @@ final class LiveActivityController {
             s.symbol = t.symbol
         } else if trip.lastFix == nil {
             s.nextText = "Warte auf GPS …"
-        } else if let next = trip.upcoming.first(where: { trip.allows($0.trigger) && !trip.playedStoryIds.contains($0.trigger.storyId) }),
+        } else if let next = trip.nextReachable.first,
                   next.distance.isFinite {
             s.nextText = "Nächste Geschichte in etwa \(Fmt.distance(next.distance))"
         }

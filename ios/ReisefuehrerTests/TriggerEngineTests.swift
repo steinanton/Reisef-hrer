@@ -21,6 +21,16 @@ final class TriggerEngineTests: XCTestCase {
         XCTAssertTrue(e.update(with: Fix(lat: t.lat, lon: t.lon, course: 270, speed: 30), triggers: [t]).isEmpty)
     }
 
+    func testNextStoryDisplayIgnoresWrongDirectionAndPassed() {
+        let e = TriggerEngine()
+        let t = trigger()
+        let before = Geo.offset(t.lat, t.lon, bearing: 270, meters: 500)
+        XCTAssertTrue(e.canStillFire(t, lat: before.lat, lon: before.lon, heading: 90, now: .now))
+        XCTAssertFalse(e.canStillFire(t, lat: before.lat, lon: before.lon, heading: 270, now: .now))   // Gegenrichtung
+        let after = Geo.offset(t.lat, t.lon, bearing: 90, meters: 500)
+        XCTAssertFalse(e.canStillFire(t, lat: after.lat, lon: after.lon, heading: 90, now: .now))      // schon vorbei
+    }
+
     func testFiresOnlyOnce() {
         var e = TriggerEngine()
         let t = trigger()
