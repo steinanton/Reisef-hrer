@@ -34,12 +34,17 @@ export function planLookahead(p: Position): Lookahead {
   }
   const length = lookaheadMeters(p.speed_kmh);
   const end = destination(start, p.course!, length);
-  // Straßen sind nicht gerade: neben der Linie auch 3 km links und rechts abtasten.
+  // Straßen sind nicht gerade: neben der Linie 3 km links und rechts abtasten,
+  // dazu einen äußeren Gürtel bei 8 km für das, was man von weitem sieht (Seen, Berge, Burgen, Städte).
   for (let d = 0; d <= length; d += 3_000) {
     const c = destination(start, p.course!, d);
     cells.add(cellOf(c));
     cells.add(cellOf(destination(c, p.course! + 90, 3_000)));
     cells.add(cellOf(destination(c, p.course! - 90, 3_000)));
+    if (d % 6_000 === 0) {
+      cells.add(cellOf(destination(c, p.course! + 90, 8_000)));
+      cells.add(cellOf(destination(c, p.course! - 90, 8_000)));
+    }
   }
   cells.add(cellOf(end));
   return { start, end, length, cells: [...cells] };
@@ -56,7 +61,7 @@ export interface Ranked<T> { c: T; along: number; off: number }
 export function rankCandidates<T extends CandidateLike>(
   list: T[], la: Lookahead, opts: { maxOff?: number; minAhead?: number } = {},
 ): Ranked<T>[] {
-  const maxOff = opts.maxOff ?? 4_000;
+  const maxOff = opts.maxOff ?? 10_000;
   const minAhead = opts.minAhead ?? 1_500;
   const out: Ranked<T>[] = [];
   for (const c of list) {
@@ -73,10 +78,13 @@ export function rankCandidates<T extends CandidateLike>(
 }
 
 /**
- * Auslöseradius: so groß, wie die Geschichte es verträgt (Modell-Vorschlag), mindestens aber so groß,
- * dass die Strecke, auf der der Ort gefunden wurde, den Kreis sicher schneidet. 1,5–6 km.
+ * Auslöseradius: so groß, wie die Geschichte es verträgt (Modell-Vorschlag, 1,5–15 km).
+ * Liegt der Ort nah an der Strecke (bis 4 km), mindestens so groß, dass die Strecke den Kreis sicher schneidet.
+ * Weiter entfernte Orte behalten ihren eigenen Radius: Große Ziele (See, Berg, Burg) reichen bis zur Strecke,
+ * kleine kommen nur für Fahrer, die näher vorbeifahren.
  */
 export function triggerRadius(suggestedKm: number, offPathM: number): number {
   const s = Number.isFinite(suggestedKm) ? suggestedKm * 1000 : 2_500;
-  return Math.round(Math.max(1_500, Math.min(6_000, Math.max(s, offPathM + 1_200))));
+  const r = offPathM <= 4_000 ? Math.max(s, offPathM + 1_200) : s;
+  return Math.round(Math.max(1_500, Math.min(15_000, r)));
 }

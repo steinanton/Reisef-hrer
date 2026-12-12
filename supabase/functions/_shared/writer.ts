@@ -133,7 +133,7 @@ Felder:
 - place_name: der Ortsname, den der Hörer kennt.
 - tags: eine bis zwei Kategorien aus: ${TAGS.join(", ")}.
 - tone: ein bis drei Wörter, z. B. heiter, ernst, gruselig, staunend, melancholisch.
-- radius_km: aus welcher Entfernung die Geschichte noch passt. Kleiner Ort oder Gebäude 1,5 bis 2,5. Stadt 3 bis 4. Großer Berg, See oder Landschaft, die man von weitem sieht, bis 6.
+- radius_km: aus welcher Entfernung die Geschichte noch passt, also von wie weit man den Ort sieht oder er für Vorbeifahrende noch Bedeutung hat. Kleiner Ort oder Gebäude 1,5 bis 2,5. Stadt 3 bis 6. Burg, Schloss oder Kloster auf einer Anhöhe bis 8. Großer Berg, See oder Landschaft, die man von weitem sieht, bis 15.
 
 Beispielgeschichten:
 

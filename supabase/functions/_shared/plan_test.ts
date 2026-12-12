@@ -28,7 +28,7 @@ Deno.test("relativeToPath: vorne, hinten, seitlich", () => {
 Deno.test("planLookahead deckt die Strecke mit Zellen ab", () => {
   const la = planLookahead({ ...muc, course: 180, speed_kmh: 130 });
   assertEquals(la.length, 20_000);
-  assert(la.cells.length >= 4 && la.cells.length <= 20, `${la.cells.length} Zellen`);
+  assert(la.cells.length >= 4 && la.cells.length <= 40, `${la.cells.length} Zellen`);
   const still = planLookahead({ ...muc, speed_kmh: 0 });
   assertEquals(still.length, 0);
   assert(still.cells.length >= 3);
@@ -37,13 +37,17 @@ Deno.test("planLookahead deckt die Strecke mit Zellen ab", () => {
 Deno.test("rankCandidates: nur voraus und nah an der Strecke, nächste zuerst", () => {
   const la = planLookahead({ ...muc, course: 180, speed_kmh: 130 });
   const at = (d: number, off: number, id: string) => ({ id, status: "shortlisted", ...destination(destination(muc, 180, d), 90, off) });
-  const list = [at(12_000, 1_000, "b"), at(5_000, 500, "a"), at(800, 0, "zu-nah"), at(-3_000, 0, "hinten"), at(8_000, 6_000, "abseits")];
+  const list = [at(12_000, 1_000, "b"), at(5_000, 500, "a"), at(800, 0, "zu-nah"), at(-3_000, 0, "hinten"), at(8_000, 12_000, "abseits")];
   assertEquals(rankCandidates(list, la).map((r) => r.c.id), ["a", "b"]);
 });
 
 Deno.test("triggerRadius: Modellvorschlag, aber Strecke muss den Kreis treffen", () => {
   assertEquals(triggerRadius(2, 0), 2_000);
   assertEquals(triggerRadius(1, 3_000), 4_200);
-  assertEquals(triggerRadius(10, 0), 6_000);
+  assertEquals(triggerRadius(10, 0), 10_000);
+  assertEquals(triggerRadius(20, 0), 15_000);
+  // Weit neben der Strecke: eigener Radius. Kleiner Ort nur für Nähere, großer See reicht bis zur Strecke.
+  assertEquals(triggerRadius(2, 8_000), 2_000);
+  assertEquals(triggerRadius(12, 8_000), 12_000);
   assertEquals(triggerRadius(NaN, 0), 2_500);
 });
