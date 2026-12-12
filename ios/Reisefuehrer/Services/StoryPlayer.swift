@@ -53,6 +53,17 @@ final class StoryPlayer: NSObject, ObservableObject {
 
     private static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "audio")
 
+    /// Wartende Geschichten verwerfen, die nicht mehr passen (z. B. Ort längst vorbei).
+    func dropQueued(reason: String, where shouldDrop: (StoryTrigger) -> Bool) {
+        let gone = queue.filter { shouldDrop($0.trigger) }
+        guard !gone.isEmpty else { return }
+        for i in gone {
+            Self.log.notice("VERWORFEN: \(i.trigger.storySlug, privacy: .public) (\(reason, privacy: .public))")
+            onDropped?(i.trigger)
+        }
+        queue.removeAll { item in gone.contains { $0.id == item.id } }
+    }
+
     func enqueue(_ trigger: StoryTrigger, file: URL) {
         guard current?.id != trigger.storyId, !queue.contains(where: { $0.id == trigger.storyId }) else { return }
         queue.append(Item(trigger: trigger, file: file, queuedAt: .now))

@@ -433,6 +433,10 @@ final class TripController: ObservableObject {
         Task { await reload(lat: fix.lat, lon: fix.lon) }
         if mode == .driving { Task { await askPipeline(fix) } }
 
+        // Wartet eine Geschichte noch, während du schon weit weg bist (z. B. schon über der Grenze), passt sie nicht mehr.
+        player.dropQueued(reason: "Ort zu weit weg") { t in
+            Geo.distance(fix.lat, fix.lon, t.lat, t.lon) > Double(t.radiusM) + 4_000
+        }
         let fired = engine.update(with: fix, triggers: wantedTriggers)
         guard !fired.isEmpty else { catchUpAfterGap(fix); return }
         var accepted: [StoryTrigger] = []
