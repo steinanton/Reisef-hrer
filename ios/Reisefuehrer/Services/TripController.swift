@@ -130,7 +130,15 @@ final class TripController: ObservableObject {
     var wantedTriggers: [StoryTrigger] { triggers.filter(allows) }
 
     static let log = Logger(subsystem: "de.steinberger.reisefuehrer", category: "fahrt")
-    private var gapWaitLogged = Set<UUID>()
+    /// Ausgelöst, aber wegen des Mindestabstands zurückgehalten: wird nach der Pause nachgeholt, wenn noch nah genug.
+    private var gapWaiting: [UUID: (trigger: StoryTrigger, at: Date)] = [:]
+
+    /// Restzeit der Pause zwischen zwei automatischen Geschichten (Häufigkeit), sonst nil.
+    var gapRemaining: TimeInterval? {
+        guard frequency != .always, let last = lastAutoStart else { return nil }
+        let r = frequency.minGap - Date.now.timeIntervalSince(last)
+        return r > 0 ? r : nil
+    }
 
     // MARK: - Steuerung
 
@@ -408,7 +416,7 @@ final class TripController: ObservableObject {
         if mode == .driving { Task { await askPipeline(fix) } }
 
         let fired = engine.update(with: fix, triggers: wantedTriggers)
-        guard !fired.isEmpty else { return }
+        guard !fired.isEmpty else { catchUpAfterGap(fix); return }
         var accepted: [StoryTrigger] = []
         for t in fired {
             // Bei „Ständig“ wird alles eingereiht; sonst zählt Qualität und Abstand zur letzten Geschichte.
@@ -417,26 +425,43 @@ final class TripController: ObservableObject {
                 if frequency != .always { lastAutoStart = fix.timestamp }
                 Self.log.notice("AUSGELÖST: \(t.title, privacy: .public) (\(t.storySlug, privacy: .public)) bei \(fix.lat, privacy: .public),\(fix.lon, privacy: .public) \(Int(fix.speed * 3.6), privacy: .public) km/h")
             } else if score(t) >= frequency.minScore {
-                // Nur der Mindestabstand fehlt: wieder freigeben, damit sie noch kommt, solange du in Reichweite bist.
-                engine.release(t.storyId)
-                if gapWaitLogged.insert(t.storyId).inserted {
-                    Self.log.notice("WARTET (Mindestabstand): \(t.storySlug, privacy: .public)")
-                }
+                // Nur der Mindestabstand fehlt: merken und nach der Pause nachholen (siehe catchUpAfterGap).
+                gapWaiting[t.storyId] = (t, fix.timestamp)
+                Self.log.notice("WARTET (Mindestabstand): \(t.storySlug, privacy: .public)")
             } else {
                 Self.log.notice("GEFILTERT (Bewertung): \(t.storySlug, privacy: .public)")
             }
         }
-        for t in accepted {
-            Task {
-                do {
-                    let file = try await audioFile(for: t)
-                    player.enqueue(t, file: file)
-                } catch {
-                    errorText = "Audio für „\(t.title)“ nicht geladen."
-                    engine.release(t.storyId)   // beim nächsten Standort noch einmal versuchen
-                }
+        for t in accepted { enqueueAuto(t) }
+    }
+
+    private func enqueueAuto(_ t: StoryTrigger) {
+        Task {
+            do {
+                let file = try await audioFile(for: t)
+                player.enqueue(t, file: file)
+            } catch {
+                errorText = "Audio für „\(t.title)“ nicht geladen."
+                engine.release(t.storyId)   // beim nächsten Standort noch einmal versuchen
             }
         }
+    }
+
+    /// Pause vorbei und nichts läuft: die nächstgelegene zurückgehaltene Geschichte nachholen,
+    /// solange sie frisch ist (≤ 10 min) und der Ort noch nah (≤ 4 km).
+    private func catchUpAfterGap(_ fix: Fix) {
+        guard !gapWaiting.isEmpty, gapRemaining == nil, player.current == nil else { return }
+        let fresh = gapWaiting.values.filter {
+            fix.timestamp.timeIntervalSince($0.at) <= 600 && !playedStoryIds.contains($0.trigger.storyId)
+        }
+        .map { ($0.trigger, Geo.distance(fix.lat, fix.lon, $0.trigger.lat, $0.trigger.lon)) }
+        .filter { $0.1 <= 4_000 }
+        .sorted { $0.1 < $1.1 }
+        gapWaiting.removeAll()
+        guard let (t, d) = fresh.first else { return }
+        lastAutoStart = fix.timestamp
+        Self.log.notice("NACHGEHOLT: \(t.storySlug, privacy: .public) (\(Int(d), privacy: .public) m entfernt)")
+        enqueueAuto(t)
     }
 
     private func reload(lat: Double, lon: Double, force: Bool = false) async {
@@ -521,7 +546,10 @@ final class TripController: ObservableObject {
         guard let f = currentPosition else { return [] }
         let now = Date.now
         let h = heading
+        // Während der Pause zählen nur Geschichten, die man erst nach der Pause erreicht.
+        let minDistance = (gapRemaining ?? 0) * max(0, lastFix?.speed ?? 0)
         return upcoming.filter { item in
+            guard item.distance >= minDistance else { return false }
             let t = item.trigger
             return allows(t) && !playedStoryIds.contains(t.storyId)
                 && (frequency == .always || score(t) >= frequency.minScore)
